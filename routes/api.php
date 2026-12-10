@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Public\AdaptiveFollowUpController;
 use App\Http\Controllers\Public\InstrumentEventController;
 use App\Http\Controllers\Public\PublicInstrumentController;
 use App\Http\Controllers\Public\SubmissionController;
@@ -23,6 +24,8 @@ Route::prefix('public')->group(function () {
             ->name('api.public.submissions.update');
         Route::post('submissions/{session_token}/files', [SubmissionFileController::class, 'store'])
             ->name('api.public.submissions.files.store');
+        Route::post('submissions/{session_token}/followup', [AdaptiveFollowUpController::class, 'store'])
+            ->name('api.public.submissions.followup');
         Route::post('submissions/{session_token}/complete', [SubmissionController::class, 'complete'])
             ->name('api.public.submissions.complete');
     });

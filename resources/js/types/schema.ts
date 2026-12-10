@@ -127,6 +127,15 @@ export type SchemaBlock =
     | PageBreakBlock
     | GroupBlock;
 
+export interface LocaleTranslation {
+    title?: string;
+    description?: string;
+    blocks?: Record<string, { label?: string; help_text?: string; content?: string; title?: string }>;
+    options?: Record<string, string>;
+    rows?: Record<string, string>;
+    columns?: Record<string, string>;
+}
+
 export interface InstrumentSchema {
     schema_version: '1.0';
     meta: Record<string, unknown>;
@@ -134,5 +143,8 @@ export interface InstrumentSchema {
     variables: VariableDef[];
     blocks: SchemaBlock[];
     logic: LogicRule[];
+    default_locale?: string;
+    available_locales?: string[];
+    translations?: Record<string, LocaleTranslation>;
     editor_doc?: Record<string, unknown>;
 }

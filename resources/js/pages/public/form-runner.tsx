@@ -2,6 +2,7 @@ import { MarkdownContent } from '@/components/markdown-content';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { localizeSchema } from '@/lib/engine/i18n';
 import { resolvePiping } from '@/lib/engine/piping';
 import { evaluateInstrument } from '@/lib/engine/scoring';
 import { resolveDisplayBlocks } from '@/lib/randomizer';
@@ -66,6 +67,20 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
     const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
 
     const urlParams = useMemo(() => getUrlParams(), []);
+    const availableLocales = useMemo(
+        () => instrument?.schema_snapshot.available_locales ?? [instrument?.schema_snapshot.default_locale ?? 'es'],
+        [instrument],
+    );
+    const [activeLocale, setActiveLocale] = useState<string>(() => {
+        const defaultLoc = instrument?.schema_snapshot.default_locale ?? 'es';
+        const fromUrl = urlParams.lang;
+        if (fromUrl && availableLocales.includes(fromUrl)) return fromUrl;
+        return defaultLoc;
+    });
+    const localizedSchema = useMemo(
+        () => (instrument ? localizeSchema(instrument.schema_snapshot, activeLocale) : null),
+        [instrument, activeLocale],
+    );
     const lastInteractionRef = useRef<number>(Date.now());
     const pendingLatenciesRef = useRef<Record<string, number>>({});
     const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -204,10 +219,10 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
     const visibleSet = useMemo(() => new Set(evaluation.visibleBlockIds), [evaluation.visibleBlockIds]);
 
     const pages = useMemo(() => {
-        if (!instrument) return [];
-        const ordered = resolveDisplayBlocks(instrument.schema_snapshot.blocks ?? [], sessionSeed);
+        if (!localizedSchema) return [];
+        const ordered = resolveDisplayBlocks(localizedSchema.blocks ?? [], sessionSeed);
         return splitPages(ordered);
-    }, [instrument, sessionSeed]);
+    }, [localizedSchema, sessionSeed]);
 
     if (error || sessionError || !instrument) {
         return (
@@ -223,10 +238,19 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
         );
     }
 
+    const fontStack =
+        instrument.theme_config?.font_family === 'serif'
+            ? 'Georgia, Cambria, "Times New Roman", serif'
+            : instrument.theme_config?.font_family === 'mono'
+              ? 'ui-monospace, SFMono-Regular, Menlo, monospace'
+              : 'inherit';
+
     const themeStyle = {
         '--survey-accent': instrument.theme_config?.accent_color || '#18181b',
         '--survey-bg': instrument.theme_config?.background_color || '#fafafa',
+        '--survey-surface': instrument.theme_config?.surface_color || '#ffffff',
         '--survey-radius': instrument.theme_config?.border_radius || '0.75rem',
+        fontFamily: fontStack,
     } as CSSProperties;
 
     const setAnswer = (blockId: string, varCode: string, value: unknown) => {
@@ -337,7 +361,7 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
         if (block.type === 'question_matrix') {
             const title = resolvePiping(block.label, evaluation.effectiveAnswersRaw, urlParams);
             return (
-                <Card key={block.block_id} style={{ borderRadius: 'var(--survey-radius)' }}>
+                <Card key={block.block_id} style={{ borderRadius: 'var(--survey-radius)', backgroundColor: 'var(--survey-surface)' }}>
                     <CardHeader className="pb-2">
                         <CardTitle className="text-base">
                             {title}
@@ -384,7 +408,7 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
         const currentVal = evaluation.effectiveAnswersRaw[block.variable_code];
 
         return (
-            <Card key={block.block_id} style={{ borderRadius: 'var(--survey-radius)' }}>
+            <Card key={block.block_id} style={{ borderRadius: 'var(--survey-radius)', backgroundColor: 'var(--survey-surface)' }}>
                 <CardHeader className="pb-2">
                     <CardTitle className="text-base">
                         {label}
@@ -494,8 +518,26 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
                             style={{ width: `${progress}%`, backgroundColor: 'var(--survey-accent)' }}
                         />
                     </div>
-                    <h1 className="text-2xl font-bold tracking-tight">{instrument.title}</h1>
-                    {instrument.description && <p className="text-muted-foreground text-sm">{instrument.description}</p>}
+                    <div className="flex items-start justify-between gap-3">
+                        <div>
+                            <h1 className="text-2xl font-bold tracking-tight">{instrument.title}</h1>
+                            {instrument.description && <p className="text-muted-foreground text-sm">{instrument.description}</p>}
+                        </div>
+                        {availableLocales.length > 1 && (
+                            <select
+                                aria-label="Idioma"
+                                value={activeLocale}
+                                onChange={(e) => setActiveLocale(e.target.value)}
+                                className="border-input bg-background h-8 rounded-md border px-2 text-xs uppercase"
+                            >
+                                {availableLocales.map((loc) => (
+                                    <option key={loc} value={loc}>
+                                        {loc.toUpperCase()}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                    </div>
                 </div>
 
                 {submitted ? (
@@ -524,11 +566,20 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
                             )}
 
                             {pageIndex < pages.length - 1 ? (
-                                <Button type="button" onClick={() => setPageIndex((p) => p + 1)}>
+                                <Button
+                                    type="button"
+                                    style={{ backgroundColor: 'var(--survey-accent)', borderRadius: 'var(--survey-radius)' }}
+                                    onClick={() => setPageIndex((p) => p + 1)}
+                                >
                                     Siguiente
                                 </Button>
                             ) : (
-                                <Button type="button" disabled={submitting || !sessionToken} onClick={() => void handleComplete()}>
+                                <Button
+                                    type="button"
+                                    disabled={submitting || !sessionToken}
+                                    style={{ backgroundColor: 'var(--survey-accent)', borderRadius: 'var(--survey-radius)' }}
+                                    onClick={() => void handleComplete()}
+                                >
                                     {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                     Finalizar
                                 </Button>

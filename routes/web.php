@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\InstrumentAnalyticsController;
 use App\Http\Controllers\InstrumentBuilderController;
+use App\Http\Controllers\InstrumentCodebookController;
 use App\Http\Controllers\InstrumentController;
 use App\Http\Controllers\InstrumentPublishController;
 use App\Http\Controllers\Public\PublicInstrumentController;
 use App\Http\Controllers\Public\SubmissionFileController;
 use App\Http\Controllers\RespondentTokenController;
+use App\Http\Controllers\SubmissionInspectorController;
 use App\Http\Controllers\WebhookEndpointController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceMemberController;
@@ -54,7 +56,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('instruments/{instrument}/tokens/export', [RespondentTokenController::class, 'exportCsv'])->name('instruments.tokens.export');
 
     Route::get('instruments/{instrument}/analytics', [InstrumentAnalyticsController::class, 'show'])->name('instruments.analytics');
+    Route::post('instruments/{instrument}/analytics/cluster', [InstrumentAnalyticsController::class, 'cluster'])->name('instruments.analytics.cluster');
     Route::get('instruments/{instrument}/export', [InstrumentAnalyticsController::class, 'exportZip'])->name('instruments.export');
+    Route::get('instruments/{instrument}/codebook', [InstrumentCodebookController::class, 'show'])->name('instruments.codebook');
+    Route::get('instruments/{instrument}/submissions', [SubmissionInspectorController::class, 'index'])->name('instruments.submissions.index');
+    Route::get('instruments/{instrument}/submissions/{submission}', [SubmissionInspectorController::class, 'show'])->name('instruments.submissions.show');
 
     Route::get('instruments/{instrument}/webhooks', [WebhookEndpointController::class, 'index'])->name('instruments.webhooks.index');
     Route::post('instruments/{instrument}/webhooks', [WebhookEndpointController::class, 'store'])->name('instruments.webhooks.store');

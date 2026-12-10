@@ -4,6 +4,9 @@ import { UniqueBlockId, generateUuid } from '@/components/editor/extensions/uniq
 import { DimensionsPanel } from '@/components/editor/inspector/dimensions-panel';
 import { ExpertPanel } from '@/components/editor/inspector/expert-panel';
 import { LogicPanel } from '@/components/editor/inspector/logic-panel';
+import { ThemePanel, type ThemeConfig } from '@/components/editor/inspector/theme-panel';
+import { TranslationsPanel } from '@/components/editor/inspector/translations-panel';
+import { markdownToEditorDoc, schemaToMarkdown } from '@/lib/markdown/schema-markdown';
 import { PageBreakNode, QuestionGroupNode } from '@/components/editor/nodes/container-nodes';
 import { QuestionMatrixNode } from '@/components/editor/nodes/matrix-node';
 import {
@@ -20,20 +23,23 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { type Dimension, type InstrumentSchema, type LogicRule, type SchemaBlock, type VariableDef } from '@/types/schema';
+import { type Dimension, type InstrumentSchema, type LocaleTranslation, type LogicRule, type SchemaBlock, type VariableDef } from '@/types/schema';
 import { Head, Link } from '@inertiajs/react';
 import Placeholder from '@tiptap/extension-placeholder';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import axios from 'axios';
-import { CheckCircle2, Eye, Loader2, PanelRightClose, PanelRightOpen, Plus, Rocket, Save } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, Code2, Eye, GitBranch, Loader2, PanelRightClose, PanelRightOpen, PenLine, Plus, Rocket, Save } from 'lucide-react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+const LogicFlowView = lazy(() => import('@/components/editor/logic-flow-view'));
 
 interface Props {
     workspace: {
         id: string;
         name: string;
         slug: string;
+        default_theme?: ThemeConfig;
     };
     instrument: {
         id: string;
@@ -41,6 +47,7 @@ interface Props {
         slug: string;
         status: string;
         draft_schema: InstrumentSchema;
+        theme_config?: ThemeConfig;
     };
 }
 
@@ -72,10 +79,22 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
     const [title, setTitle] = useState(instrument.title);
     const [dimensions, setDimensions] = useState<Dimension[]>(instrument.draft_schema.dimensions ?? []);
     const [logic, setLogic] = useState<LogicRule[]>(instrument.draft_schema.logic ?? []);
+    const [themeConfig, setThemeConfig] = useState<ThemeConfig>(instrument.theme_config ?? {});
+    const [i18nState, setI18nState] = useState<{
+        default_locale: string;
+        available_locales: string[];
+        translations: Record<string, LocaleTranslation>;
+    }>({
+        default_locale: instrument.draft_schema.default_locale ?? 'es',
+        available_locales: instrument.draft_schema.available_locales ?? ['es'],
+        translations: instrument.draft_schema.translations ?? {},
+    });
     const [canonicalSchema, setCanonicalSchema] = useState<InstrumentSchema>(instrument.draft_schema);
     const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
     const [inspectorOpen, setInspectorOpen] = useState(true);
-    const [activeTab, setActiveTab] = useState<'block' | 'dimensions' | 'logic'>('block');
+    const [activeTab, setActiveTab] = useState<'block' | 'dimensions' | 'logic' | 'theme' | 'i18n'>('block');
+    const [viewMode, setViewMode] = useState<'visual' | 'markdown' | 'graph'>('visual');
+    const [markdownSource, setMarkdownSource] = useState('');
     const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
     const [publishState, setPublishState] = useState<{ loading: boolean; message: string | null; errors: string[]; publicUrl: string | null }>({
         loading: false,
@@ -85,8 +104,8 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
     });
 
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const latestMetaRef = useRef({ title, dimensions, logic });
-    latestMetaRef.current = { title, dimensions, logic };
+    const latestMetaRef = useRef({ title, dimensions, logic, themeConfig, i18nState });
+    latestMetaRef.current = { title, dimensions, logic, themeConfig, i18nState };
 
     const initialDoc = useMemo(() => {
         const doc = instrument.draft_schema?.editor_doc;
@@ -115,6 +134,10 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
                         editor_doc: editorDoc,
                         dimensions: latestMetaRef.current.dimensions,
                         logic: latestMetaRef.current.logic,
+                        theme_config: latestMetaRef.current.themeConfig,
+                        default_locale: latestMetaRef.current.i18nState.default_locale,
+                        available_locales: latestMetaRef.current.i18nState.available_locales,
+                        translations: latestMetaRef.current.i18nState.translations,
                     },
                 );
                 setCanonicalSchema(data.draft_schema);
@@ -169,7 +192,18 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
     useEffect(() => {
         if (!editor) return;
         scheduleAutosave(editor.getJSON() as Record<string, unknown>);
-    }, [title, dimensions, logic, editor, scheduleAutosave]);
+    }, [title, dimensions, logic, themeConfig, i18nState, editor, scheduleAutosave]);
+
+    const switchViewMode = (nextMode: 'visual' | 'markdown' | 'graph') => {
+        if (nextMode === 'markdown') {
+            setMarkdownSource(schemaToMarkdown(canonicalSchema.blocks ?? []));
+        } else if (viewMode === 'markdown' && editor) {
+            const parsedDoc = markdownToEditorDoc(markdownSource);
+            editor.commands.setContent(parsedDoc);
+            void persistDraft(parsedDoc);
+        }
+        setViewMode(nextMode);
+    };
 
     useEffect(() => {
         return () => {
@@ -257,6 +291,32 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
                         </div>
 
                         <div className="flex items-center gap-2">
+                            <div className="bg-muted flex items-center rounded-md p-0.5 text-xs">
+                                <button
+                                    type="button"
+                                    onClick={() => switchViewMode('visual')}
+                                    className={`flex items-center gap-1 rounded px-2 py-1 ${viewMode === 'visual' ? 'bg-background font-medium shadow-xs' : 'text-muted-foreground'}`}
+                                >
+                                    <PenLine className="h-3.5 w-3.5" />
+                                    Visual
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => switchViewMode('markdown')}
+                                    className={`flex items-center gap-1 rounded px-2 py-1 ${viewMode === 'markdown' ? 'bg-background font-medium shadow-xs' : 'text-muted-foreground'}`}
+                                >
+                                    <Code2 className="h-3.5 w-3.5" />
+                                    Markdown
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => switchViewMode('graph')}
+                                    className={`flex items-center gap-1 rounded px-2 py-1 ${viewMode === 'graph' ? 'bg-background font-medium shadow-xs' : 'text-muted-foreground'}`}
+                                >
+                                    <GitBranch className="h-3.5 w-3.5" />
+                                    Grafo
+                                </button>
+                            </div>
                             <Button
                                 type="button"
                                 variant="outline"
@@ -331,13 +391,33 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
                                         </ul>
                                     </div>
                                 )}
-                                <EditorContent editor={editor} />
+                                {viewMode === 'visual' && <EditorContent editor={editor} />}
+                                {viewMode === 'markdown' && (
+                                    <div className="space-y-2">
+                                        <p className="text-muted-foreground text-xs">
+                                            Edición bidireccional de Markdown plano. Al volver a <strong>Visual</strong> los bloques se sincronizan automáticamente.
+                                        </p>
+                                        <textarea
+                                            value={markdownSource}
+                                            onChange={(e) => setMarkdownSource(e.target.value)}
+                                            rows={24}
+                                            className="border-input bg-background w-full rounded-lg border p-4 font-mono text-xs leading-relaxed"
+                                        />
+                                    </div>
+                                )}
+                                {viewMode === 'graph' && (
+                                    <div className="h-[68vh] w-full overflow-hidden rounded-xl border bg-neutral-50">
+                                        <Suspense fallback={<div className="text-muted-foreground p-6 text-xs">Cargando grafo lógico...</div>}>
+                                            <LogicFlowView blocks={canonicalSchema.blocks ?? []} logic={logic} />
+                                        </Suspense>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
                         {inspectorOpen && (
                             <aside className="bg-background flex w-80 shrink-0 flex-col border-l">
-                                <div className="grid grid-cols-3 border-b text-xs font-medium">
+                                <div className="grid grid-cols-5 border-b text-[11px] font-medium">
                                     <button
                                         type="button"
                                         onClick={() => setActiveTab('block')}
@@ -350,14 +430,28 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
                                         onClick={() => setActiveTab('dimensions')}
                                         className={`py-2.5 ${activeTab === 'dimensions' ? 'border-primary text-primary border-b-2' : 'text-muted-foreground'}`}
                                     >
-                                        Dimensiones ({dimensions.length})
+                                        Dim.
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setActiveTab('logic')}
                                         className={`py-2.5 ${activeTab === 'logic' ? 'border-primary text-primary border-b-2' : 'text-muted-foreground'}`}
                                     >
-                                        Lógica ({logic.length})
+                                        Lógica
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('theme')}
+                                        className={`py-2.5 ${activeTab === 'theme' ? 'border-primary text-primary border-b-2' : 'text-muted-foreground'}`}
+                                    >
+                                        Tema
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('i18n')}
+                                        className={`py-2.5 ${activeTab === 'i18n' ? 'border-primary text-primary border-b-2' : 'text-muted-foreground'}`}
+                                    >
+                                        i18n
                                     </button>
                                 </div>
 
@@ -378,6 +472,22 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
                                             variables={variables}
                                             blocks={blockOptions}
                                             onChange={setLogic}
+                                        />
+                                    )}
+                                    {activeTab === 'theme' && (
+                                        <ThemePanel
+                                            theme={themeConfig}
+                                            workspaceDefaultTheme={workspace.default_theme ?? {}}
+                                            onChange={setThemeConfig}
+                                        />
+                                    )}
+                                    {activeTab === 'i18n' && (
+                                        <TranslationsPanel
+                                            defaultLocale={i18nState.default_locale}
+                                            availableLocales={i18nState.available_locales}
+                                            translations={i18nState.translations}
+                                            blocks={canonicalSchema.blocks ?? []}
+                                            onChange={setI18nState}
                                         />
                                     )}
                                 </div>

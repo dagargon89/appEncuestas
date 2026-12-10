@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Contracts\LlmClientInterface;
 use App\Models\SubmissionFile;
+use App\Services\Llm\FakeLlmClient;
+use App\Services\Llm\GeminiLlmClient;
+use App\Services\Llm\OpenAiCompatibleLlmClient;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -13,7 +17,24 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(LlmClientInterface::class, function (): LlmClientInterface {
+            $driver = (string) config('ai.driver', 'fake');
+
+            return match ($driver) {
+                'gemini' => new GeminiLlmClient(
+                    apiKey: (string) config('ai.api_key', ''),
+                    model: (string) config('ai.model', 'gemini-2.0-flash'),
+                    embeddingModel: (string) config('ai.embedding_model', 'text-embedding-004'),
+                ),
+                'openai' => new OpenAiCompatibleLlmClient(
+                    baseUrl: (string) config('ai.base_url', 'https://api.openai.com/v1'),
+                    apiKey: (string) config('ai.api_key', ''),
+                    model: (string) config('ai.model', 'gpt-4o-mini'),
+                    embeddingModel: (string) config('ai.embedding_model', 'text-embedding-3-small'),
+                ),
+                default => new FakeLlmClient,
+            };
+        });
     }
 
     public function boot(): void

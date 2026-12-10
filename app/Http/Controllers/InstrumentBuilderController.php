@@ -30,6 +30,7 @@ class InstrumentBuilderController extends Controller
                 'id' => $instrument->workspace->id,
                 'name' => $instrument->workspace->name,
                 'slug' => $instrument->workspace->slug,
+                'default_theme' => $instrument->workspace->default_theme,
             ],
             'instrument' => [
                 'id' => $instrument->id,
@@ -60,6 +61,9 @@ class InstrumentBuilderController extends Controller
             'meta' => ['sometimes', 'array'],
             'dimensions' => ['sometimes', 'array'],
             'logic' => ['sometimes', 'array'],
+            'default_locale' => ['sometimes', 'string', 'max:10'],
+            'available_locales' => ['sometimes', 'array'],
+            'translations' => ['sometimes', 'array'],
             'theme_config' => ['sometimes', 'array'],
             'settings' => ['sometimes', 'array'],
         ]);
@@ -70,6 +74,9 @@ class InstrumentBuilderController extends Controller
             'meta' => $validated['meta'] ?? ($instrument->draft_schema['meta'] ?? []),
             'dimensions' => $validated['dimensions'] ?? ($instrument->draft_schema['dimensions'] ?? []),
             'logic' => $validated['logic'] ?? ($instrument->draft_schema['logic'] ?? []),
+            'default_locale' => $validated['default_locale'] ?? ($instrument->draft_schema['default_locale'] ?? 'es'),
+            'available_locales' => $validated['available_locales'] ?? ($instrument->draft_schema['available_locales'] ?? ['es']),
+            'translations' => $validated['translations'] ?? ($instrument->draft_schema['translations'] ?? []),
         ]);
 
         $updates = ['draft_schema' => $normalized];

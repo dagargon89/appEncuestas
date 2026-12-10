@@ -63,8 +63,24 @@ class SchemaNormalizerService
             );
         }
 
+        $defaultLocale = is_string($payload['default_locale'] ?? null) && trim($payload['default_locale']) !== ''
+            ? trim($payload['default_locale'])
+            : 'es';
+
+        $availableLocales = is_array($payload['available_locales'] ?? null)
+            ? array_values(array_unique(array_filter($payload['available_locales'], fn (mixed $v): bool => is_string($v) && trim($v) !== '')))
+            : [$defaultLocale];
+        if (! in_array($defaultLocale, $availableLocales, true)) {
+            array_unshift($availableLocales, $defaultLocale);
+        }
+
+        $translations = is_array($payload['translations'] ?? null) ? $payload['translations'] : [];
+
         return [
             'schema_version' => '1.0',
+            'default_locale' => $defaultLocale,
+            'available_locales' => $availableLocales,
+            'translations' => $translations,
             'meta' => $meta,
             'dimensions' => $dimensions,
             'variables' => $variables,

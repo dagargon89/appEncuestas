@@ -9,6 +9,8 @@ use App\Models\InstrumentEvent;
 use App\Models\Submission;
 use App\Models\User;
 use App\Services\DatasetExportService;
+use App\Services\SemanticClusteringService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -20,6 +22,7 @@ class InstrumentAnalyticsController extends Controller
 {
     public function __construct(
         private readonly DatasetExportService $exporter,
+        private readonly SemanticClusteringService $clustering,
     ) {}
 
     public function show(Request $request, Instrument $instrument): Response
@@ -105,5 +108,24 @@ class InstrumentAnalyticsController extends Controller
         return response()
             ->download($zipPath, $filename, ['Content-Type' => 'application/zip'])
             ->deleteFileAfterSend(true);
+    }
+
+    public function cluster(Request $request, Instrument $instrument): JsonResponse
+    {
+        Gate::authorize('view', $instrument);
+
+        /** @var array{variable_code: string, k?: int} $validated */
+        $validated = $request->validate([
+            'variable_code' => ['required', 'string', 'max:100'],
+            'k' => ['sometimes', 'integer', 'min:1', 'max:10'],
+        ]);
+
+        $clusters = $this->clustering->clusterVariable(
+            $instrument,
+            $validated['variable_code'],
+            (int) ($validated['k'] ?? 3),
+        );
+
+        return response()->json(['clusters' => $clusters]);
     }
 }

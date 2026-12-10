@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { BarChart3, Eye, KeyRound, PenLine, Save, Trash2, Webhook } from 'lucide-react';
+import { BarChart3, BookOpen, Eye, FileSpreadsheet, KeyRound, PenLine, Save, Trash2, Webhook } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 interface Props {
@@ -73,6 +73,18 @@ export default function InstrumentShow({ workspace, instrument, permissions }: P
                             <Link href={route('instruments.analytics', instrument.id)}>
                                 <BarChart3 className="mr-2 h-4 w-4" />
                                 Analítica y ZIP
+                            </Link>
+                        </Button>
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={route('instruments.submissions.index', instrument.id)}>
+                                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                                Respuestas
+                            </Link>
+                        </Button>
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={route('instruments.codebook', instrument.id)}>
+                                <BookOpen className="mr-2 h-4 w-4" />
+                                Codebook
                             </Link>
                         </Button>
                         <Button variant="outline" size="sm" asChild>

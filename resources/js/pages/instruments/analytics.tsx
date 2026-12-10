@@ -1,10 +1,13 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
-import { AlertTriangle, BarChart3, Download } from 'lucide-react';
+import axios from 'axios';
+import { AlertTriangle, BarChart3, Download, Sparkles } from 'lucide-react';
+import { useState } from 'react';
 
 interface DropoffItem {
     block_id: string;
@@ -46,6 +49,26 @@ export default function InstrumentAnalytics({ workspace, instrument, summary, re
         { title: instrument.title, href: `/instruments/${instrument.id}` },
         { title: 'Analítica', href: `/instruments/${instrument.id}/analytics` },
     ];
+
+    const [clusterVar, setClusterVar] = useState('');
+    const [clusters, setClusters] = useState<{ cluster_id: number; label: string; count: number; samples: string[] }[]>([]);
+    const [clustering, setClustering] = useState(false);
+
+    const runClustering = async () => {
+        if (!clusterVar.trim()) return;
+        setClustering(true);
+        try {
+            const { data } = await axios.post<{
+                clusters: { cluster_id: number; label: string; count: number; samples: string[] }[];
+            }>(route('instruments.analytics.cluster', instrument.id), {
+                variable_code: clusterVar.trim().toUpperCase(),
+                k: 3,
+            });
+            setClusters(data.clusters);
+        } finally {
+            setClustering(false);
+        }
+    };
 
     const funnelSteps = [
         { label: 'Vistas (view)', value: summary.funnel.view },
@@ -199,6 +222,52 @@ export default function InstrumentAnalytics({ workspace, instrument, summary, re
                                     ))}
                                 </tbody>
                             </table>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-base">
+                            <Sparkles className="h-4 w-4" />
+                            Clustering Semántico de Respuestas Abiertas (IA + pgvector)
+                        </CardTitle>
+                        <CardDescription>
+                            Agrupa respuestas abiertas por similitud coseno sobre embeddings vectoriales de 768 dimensiones.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Input
+                                value={clusterVar}
+                                onChange={(e) => setClusterVar(e.target.value.toUpperCase())}
+                                placeholder="Código de variable abierta (ej. COMENTARIO_ABIERTA)"
+                                className="max-w-xs font-mono text-xs"
+                            />
+                            <Button type="button" size="sm" disabled={clustering || !clusterVar.trim()} onClick={() => void runClustering()}>
+                                <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                                {clustering ? 'Agrupando...' : 'Agrupar con IA'}
+                            </Button>
+                        </div>
+
+                        {clusters.length > 0 && (
+                            <div className="grid gap-3 md:grid-cols-3">
+                                {clusters.map((c) => (
+                                    <div key={c.cluster_id} className="space-y-2 rounded-lg border p-3 text-xs">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="font-semibold">{c.label}</span>
+                                            <Badge variant="secondary">{c.count}</Badge>
+                                        </div>
+                                        <ul className="text-muted-foreground list-disc space-y-1 pl-4">
+                                            {c.samples.map((s, idx) => (
+                                                <li key={idx} className="line-clamp-2">
+                                                    {s}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </div>
                         )}
                     </CardContent>
                 </Card>
