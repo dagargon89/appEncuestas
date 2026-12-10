@@ -6,7 +6,13 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property array<int, string> $events
+ * @property bool $is_active
+ * @property Carbon|null $created_at
+ */
 class WebhookEndpoint extends Model
 {
     use HasUuids;

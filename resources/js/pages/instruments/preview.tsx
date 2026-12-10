@@ -1,3 +1,4 @@
+import { MarkdownContent } from '@/components/markdown-content';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,7 +38,7 @@ function splitPages(blocks: SchemaBlock[]): SchemaBlock[][] {
 
 function PreviewBlock({ block }: { block: SchemaBlock }) {
     if (block.type === 'content_markdown') {
-        return <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap">{block.content}</div>;
+        return <MarkdownContent content={block.content} />;
     }
 
     if (block.type === 'group') {

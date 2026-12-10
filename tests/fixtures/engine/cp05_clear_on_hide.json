@@ -1,0 +1,103 @@
+{
+  "name": "CP-05: Limpieza automática clear_value_on_hide al ocultar P2 por cambio en P1",
+  "schema": {
+    "schema_version": "1.0",
+    "meta": {},
+    "dimensions": [
+      {
+        "code": "DIM_RISK",
+        "name": "Riesgo",
+        "description": "",
+        "aggregation": "sum"
+      }
+    ],
+    "variables": [
+      {
+        "variable_code": "P1",
+        "block_id": "aaaa1111-1111-4111-8111-111111111111",
+        "row_id": null,
+        "type": "question_single_choice",
+        "label": "¿Presenta síntomas?",
+        "dimension_code": "DIM_RISK",
+        "is_reversed": false,
+        "weight": 1
+      },
+      {
+        "variable_code": "P2",
+        "block_id": "bbbb2222-2222-4222-8222-222222222222",
+        "row_id": null,
+        "type": "question_number",
+        "label": "Severidad (1-10)",
+        "dimension_code": "DIM_RISK",
+        "is_reversed": false,
+        "weight": 1
+      }
+    ],
+    "blocks": [
+      {
+        "block_id": "aaaa1111-1111-4111-8111-111111111111",
+        "type": "question_single_choice",
+        "label": "¿Presenta síntomas?",
+        "help_text": "",
+        "required": true,
+        "clear_value_on_hide": true,
+        "variable_code": "P1",
+        "dimension_code": "DIM_RISK",
+        "is_reversed": false,
+        "weight": 1,
+        "options": [
+          { "id": "no", "label": "No", "numeric_value": 0 },
+          { "id": "si", "label": "Sí", "numeric_value": 1 }
+        ]
+      },
+      {
+        "block_id": "bbbb2222-2222-4222-8222-222222222222",
+        "type": "question_number",
+        "label": "Severidad (1-10)",
+        "help_text": "",
+        "required": false,
+        "clear_value_on_hide": true,
+        "variable_code": "P2",
+        "dimension_code": "DIM_RISK",
+        "is_reversed": false,
+        "weight": 1,
+        "min": 1,
+        "max": 10,
+        "step": 1
+      }
+    ],
+    "logic": [
+      {
+        "id": "rule-1",
+        "target_block_id": "bbbb2222-2222-4222-8222-222222222222",
+        "action": "show",
+        "match": "all",
+        "conditions": [
+          {
+            "variable_code": "P1",
+            "operator": "eq",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  "answers_raw": {
+    "P1": 0,
+    "P2": 9
+  },
+  "expected": {
+    "visible_block_ids": [
+      "aaaa1111-1111-4111-8111-111111111111"
+    ],
+    "effective_answers_raw": {
+      "P1": 0
+    },
+    "answers_coded": {
+      "P1": 0
+    },
+    "computed_scores": {
+      "DIM_RISK": 0
+    }
+  }
+}

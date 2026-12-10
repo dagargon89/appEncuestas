@@ -1,0 +1,57 @@
+{
+  "name": "Matriz con ítem invertido, ponderación y regla OR",
+  "schema": {
+    "schema_version": "1.0",
+    "meta": {},
+    "dimensions": [
+      {
+        "code": "DIM_CLIMA",
+        "name": "Clima Laboral",
+        "description": "",
+        "aggregation": "mean"
+      }
+    ],
+    "variables": [],
+    "blocks": [
+      {
+        "block_id": "cccc1111-1111-4111-8111-111111111111",
+        "type": "question_matrix",
+        "label": "Clima",
+        "help_text": "",
+        "required": true,
+        "clear_value_on_hide": true,
+        "columns": [
+          { "id": "c1", "label": "Nunca", "numeric_value": 1 },
+          { "id": "c2", "label": "A veces", "numeric_value": 2 },
+          { "id": "c3", "label": "Frecuentemente", "numeric_value": 3 },
+          { "id": "c4", "label": "Siempre", "numeric_value": 4 }
+        ],
+        "rows": [
+          { "id": "r1", "label": "Apoyo", "variable_code": "CLM_01", "dimension_code": "DIM_CLIMA", "is_reversed": false, "weight": 2 },
+          { "id": "r2", "label": "Estrés", "variable_code": "CLM_02_INV", "dimension_code": "DIM_CLIMA", "is_reversed": true, "weight": 1 }
+        ]
+      }
+    ],
+    "logic": []
+  },
+  "answers_raw": {
+    "CLM_01": 4,
+    "CLM_02_INV": 4
+  },
+  "expected": {
+    "visible_block_ids": [
+      "cccc1111-1111-4111-8111-111111111111"
+    ],
+    "effective_answers_raw": {
+      "CLM_01": 4,
+      "CLM_02_INV": 4
+    },
+    "answers_coded": {
+      "CLM_01": 4,
+      "CLM_02_INV": 1
+    },
+    "computed_scores": {
+      "DIM_CLIMA": 3
+    }
+  }
+}

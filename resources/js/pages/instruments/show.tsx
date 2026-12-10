@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Eye, PenLine, Save, Trash2 } from 'lucide-react';
+import { BarChart3, Eye, KeyRound, PenLine, Save, Trash2, Webhook } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 interface Props {
@@ -70,11 +70,33 @@ export default function InstrumentShow({ workspace, instrument, permissions }: P
                     </div>
                     <div className="flex items-center gap-2">
                         <Button variant="outline" size="sm" asChild>
+                            <Link href={route('instruments.analytics', instrument.id)}>
+                                <BarChart3 className="mr-2 h-4 w-4" />
+                                Analítica y ZIP
+                            </Link>
+                        </Button>
+                        <Button variant="outline" size="sm" asChild>
                             <Link href={route('instruments.preview', instrument.id)}>
                                 <Eye className="mr-2 h-4 w-4" />
                                 Vista previa
                             </Link>
                         </Button>
+                        {permissions.can_manage_integrations && (
+                            <>
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href={route('instruments.tokens.index', instrument.id)}>
+                                        <KeyRound className="mr-2 h-4 w-4" />
+                                        Tokens
+                                    </Link>
+                                </Button>
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href={route('instruments.webhooks.index', instrument.id)}>
+                                        <Webhook className="mr-2 h-4 w-4" />
+                                        Webhooks
+                                    </Link>
+                                </Button>
+                            </>
+                        )}
                         {permissions.can_design && (
                             <>
                                 <Button size="sm" asChild>

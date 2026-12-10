@@ -7,9 +7,19 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
+ * @property SubmissionStatus $status
+ * @property array<string, mixed> $answers_raw
+ * @property array<string, mixed> $answers_coded
+ * @property array<string, mixed> $computed_scores
+ * @property array<string, mixed> $telemetry
+ * @property Carbon|null $started_at
+ * @property Carbon|null $completed_at
  * @property-read Instrument $instrument
+ * @property-read InstrumentVersion|null $instrumentVersion
+ * @property-read RespondentToken|null $respondentToken
  */
 class Submission extends Model
 {

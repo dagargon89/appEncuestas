@@ -26,7 +26,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import axios from 'axios';
-import { CheckCircle2, Eye, Loader2, PanelRightClose, PanelRightOpen, Plus, Save } from 'lucide-react';
+import { CheckCircle2, Eye, Loader2, PanelRightClose, PanelRightOpen, Plus, Rocket, Save } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 interface Props {
@@ -77,6 +77,12 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
     const [inspectorOpen, setInspectorOpen] = useState(true);
     const [activeTab, setActiveTab] = useState<'block' | 'dimensions' | 'logic'>('block');
     const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+    const [publishState, setPublishState] = useState<{ loading: boolean; message: string | null; errors: string[]; publicUrl: string | null }>({
+        loading: false,
+        message: null,
+        errors: [],
+        publicUrl: instrument.status === 'published' ? route('public.instruments.render', instrument.slug) : null,
+    });
 
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const latestMetaRef = useRef({ title, dimensions, logic });
@@ -192,6 +198,29 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
             .run();
     };
 
+    const publishInstrument = async () => {
+        if (!editor) return;
+        setPublishState((s) => ({ ...s, loading: true, message: null, errors: [] }));
+        try {
+            await persistDraft(editor.getJSON() as Record<string, unknown>);
+            const { data } = await axios.post<{ version: { version_number: number }; public_url: string }>(
+                route('instruments.publish', instrument.id),
+            );
+            setPublishState({
+                loading: false,
+                message: `Versión v${data.version.version_number} publicada.`,
+                errors: [],
+                publicUrl: data.public_url,
+            });
+        } catch (err: unknown) {
+            const respErrors =
+                axios.isAxiosError(err) && err.response?.data?.errors
+                    ? (Object.values(err.response.data.errors).flat() as string[])
+                    : ['No se pudo publicar el instrumento.'];
+            setPublishState((s) => ({ ...s, loading: false, errors: respErrors }));
+        }
+    };
+
     const blockOptions = useMemo(() => flattenBlockOptions(canonicalSchema.blocks ?? []), [canonicalSchema.blocks]);
     const variables: VariableDef[] = canonicalSchema.variables ?? [];
 
@@ -243,6 +272,10 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
                                     Vista previa
                                 </Link>
                             </Button>
+                            <Button type="button" size="sm" disabled={publishState.loading} onClick={() => void publishInstrument()}>
+                                <Rocket className="mr-1.5 h-3.5 w-3.5" />
+                                {publishState.loading ? 'Publicando...' : 'Publicar'}
+                            </Button>
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -278,6 +311,26 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
                     <div className="flex min-h-0 flex-1 overflow-hidden">
                         <div className="flex-1 overflow-y-auto px-4 py-8 md:px-12">
                             <div className="mx-auto max-w-3xl">
+                                {publishState.message && (
+                                    <div className="mb-4 flex items-center justify-between rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                                        <span>{publishState.message}</span>
+                                        {publishState.publicUrl && (
+                                            <a href={publishState.publicUrl} target="_blank" rel="noreferrer" className="font-medium underline">
+                                                Abrir encuesta pública
+                                            </a>
+                                        )}
+                                    </div>
+                                )}
+                                {publishState.errors.length > 0 && (
+                                    <div className="mb-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800 dark:bg-red-950 dark:text-red-200">
+                                        <p className="font-semibold">Errores antes de publicar:</p>
+                                        <ul className="mt-1 list-disc pl-4">
+                                            {publishState.errors.map((e, i) => (
+                                                <li key={i}>{e}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
                                 <EditorContent editor={editor} />
                             </div>
                         </div>

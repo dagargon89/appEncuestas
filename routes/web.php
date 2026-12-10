@@ -1,7 +1,13 @@
 <?php
 
+use App\Http\Controllers\InstrumentAnalyticsController;
 use App\Http\Controllers\InstrumentBuilderController;
 use App\Http\Controllers\InstrumentController;
+use App\Http\Controllers\InstrumentPublishController;
+use App\Http\Controllers\Public\PublicInstrumentController;
+use App\Http\Controllers\Public\SubmissionFileController;
+use App\Http\Controllers\RespondentTokenController;
+use App\Http\Controllers\WebhookEndpointController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceMemberController;
 use Illuminate\Support\Facades\Route;
@@ -10,6 +16,11 @@ use Inertia\Inertia;
 Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
+
+Route::get('f/{slug}', [PublicInstrumentController::class, 'render'])->name('public.instruments.render');
+Route::get('files/signed/{submissionFile}', [SubmissionFileController::class, 'downloadSigned'])
+    ->middleware('signed')
+    ->name('files.signed.download');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', function () {
@@ -35,6 +46,23 @@ Route::middleware(['auth'])->group(function () {
     Route::get('instruments/{instrument}/builder', [InstrumentBuilderController::class, 'edit'])->name('instruments.builder');
     Route::patch('instruments/{instrument}/draft', [InstrumentBuilderController::class, 'saveDraft'])->name('instruments.draft.save');
     Route::get('instruments/{instrument}/preview', [InstrumentBuilderController::class, 'preview'])->name('instruments.preview');
+    Route::post('instruments/{instrument}/publish', [InstrumentPublishController::class, 'store'])->name('instruments.publish');
+
+    Route::get('instruments/{instrument}/tokens', [RespondentTokenController::class, 'index'])->name('instruments.tokens.index');
+    Route::post('instruments/{instrument}/tokens', [RespondentTokenController::class, 'store'])->name('instruments.tokens.store');
+    Route::patch('instruments/{instrument}/tokens/require', [RespondentTokenController::class, 'toggleRequireToken'])->name('instruments.tokens.require');
+    Route::get('instruments/{instrument}/tokens/export', [RespondentTokenController::class, 'exportCsv'])->name('instruments.tokens.export');
+
+    Route::get('instruments/{instrument}/analytics', [InstrumentAnalyticsController::class, 'show'])->name('instruments.analytics');
+    Route::get('instruments/{instrument}/export', [InstrumentAnalyticsController::class, 'exportZip'])->name('instruments.export');
+
+    Route::get('instruments/{instrument}/webhooks', [WebhookEndpointController::class, 'index'])->name('instruments.webhooks.index');
+    Route::post('instruments/{instrument}/webhooks', [WebhookEndpointController::class, 'store'])->name('instruments.webhooks.store');
+    Route::patch('instruments/{instrument}/webhooks/{webhookEndpoint}/toggle', [WebhookEndpointController::class, 'toggle'])->name('instruments.webhooks.toggle');
+    Route::delete('instruments/{instrument}/webhooks/{webhookEndpoint}', [WebhookEndpointController::class, 'destroy'])->name('instruments.webhooks.destroy');
+    Route::post('instruments/{instrument}/webhooks/deliveries/{webhookDelivery}/retry', [WebhookEndpointController::class, 'retryDelivery'])->name('instruments.webhooks.retry');
+
+    Route::get('submissions/{submission}/files/{submissionFile}/url', [SubmissionFileController::class, 'signedUrl'])->name('submissions.files.url');
 });
 
 require __DIR__.'/settings.php';

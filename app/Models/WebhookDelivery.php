@@ -4,7 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property array<string, mixed> $payload
+ * @property Carbon|null $delivered_at
+ * @property Carbon|null $created_at
+ * @property-read WebhookEndpoint|null $endpoint
+ */
 class WebhookDelivery extends Model
 {
     public $timestamps = false;
