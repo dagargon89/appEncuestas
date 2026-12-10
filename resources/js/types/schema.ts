@@ -1,0 +1,138 @@
+export interface ChoiceOption {
+    id: string;
+    label: string;
+    numeric_value: number;
+}
+
+export interface MatrixColumn {
+    id: string;
+    label: string;
+    numeric_value: number;
+}
+
+export interface MatrixRow {
+    id: string;
+    label: string;
+    variable_code: string;
+    dimension_code: string | null;
+    is_reversed: boolean;
+    weight: number;
+}
+
+export interface Dimension {
+    code: string;
+    name: string;
+    description: string;
+    aggregation: 'mean' | 'sum';
+}
+
+export type LogicOperator =
+    | 'eq'
+    | 'neq'
+    | 'gt'
+    | 'gte'
+    | 'lt'
+    | 'lte'
+    | 'in'
+    | 'not_in'
+    | 'answered'
+    | 'empty';
+
+export interface LogicCondition {
+    variable_code: string;
+    operator: LogicOperator;
+    value?: string | number | boolean | string[] | null;
+}
+
+export interface LogicRule {
+    id: string;
+    target_block_id: string;
+    action: 'show' | 'hide';
+    match: 'all' | 'any';
+    conditions: LogicCondition[];
+}
+
+export interface VariableDef {
+    variable_code: string;
+    block_id: string;
+    row_id: string | null;
+    type: string;
+    label: string;
+    dimension_code: string | null;
+    is_reversed: boolean;
+    weight: number;
+}
+
+export interface BaseQuestionBlock {
+    block_id: string;
+    type:
+        | 'question_short_text'
+        | 'question_long_text'
+        | 'question_number'
+        | 'question_single_choice'
+        | 'question_multi_choice'
+        | 'question_likert'
+        | 'question_file';
+    label: string;
+    help_text: string;
+    required: boolean;
+    clear_value_on_hide: boolean;
+    variable_code: string;
+    dimension_code: string | null;
+    is_reversed: boolean;
+    weight: number;
+    options?: ChoiceOption[];
+    min?: number | null;
+    max?: number | null;
+    step?: number;
+    allowed_mimes?: string[];
+    max_size_kb?: number;
+}
+
+export interface MatrixQuestionBlock {
+    block_id: string;
+    type: 'question_matrix';
+    label: string;
+    help_text: string;
+    required: boolean;
+    clear_value_on_hide: boolean;
+    columns: MatrixColumn[];
+    rows: MatrixRow[];
+}
+
+export interface ContentMarkdownBlock {
+    block_id: string;
+    type: 'content_markdown';
+    content: string;
+}
+
+export interface PageBreakBlock {
+    block_id: string;
+    type: 'page_break';
+    label: string;
+}
+
+export interface GroupBlock {
+    block_id: string;
+    type: 'group';
+    title: string;
+    randomize_children: boolean;
+    children: SchemaBlock[];
+}
+
+export type SchemaBlock =
+    | BaseQuestionBlock
+    | MatrixQuestionBlock
+    | ContentMarkdownBlock
+    | PageBreakBlock
+    | GroupBlock;
+
+export interface InstrumentSchema {
+    schema_version: '1.0';
+    meta: Record<string, unknown>;
+    dimensions: Dimension[];
+    variables: VariableDef[];
+    blocks: SchemaBlock[];
+    logic: LogicRule[];
+    editor_doc?: Record<string, unknown>;
+}
