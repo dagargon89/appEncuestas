@@ -1,4 +1,5 @@
 import { MarkdownContent } from '@/components/markdown-content';
+import { CalloutCard, ExtendedQuestionInput } from '@/components/survey/extended-question-input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -65,6 +66,7 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
     const [submitted, setSubmitted] = useState(false);
     const [uploadedNames, setUploadedNames] = useState<Record<string, string>>({});
     const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
+    const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
     const urlParams = useMemo(() => getUrlParams(), []);
     const availableLocales = useMemo(
@@ -87,6 +89,28 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
     const activeBlockIdRef = useRef<string | null>(null);
     const hasStartedRef = useRef<boolean>(false);
     const submittedRef = useRef<boolean>(false);
+
+    useEffect(() => {
+        if (!instrument) return;
+        const hiddenDefaults: Record<string, unknown> = {};
+        const walk = (blocks: SchemaBlock[]) => {
+            for (const b of blocks) {
+                if (b.type === 'group') {
+                    walk(b.children);
+                } else if (b.type === 'hidden_field') {
+                    const paramKey = b.url_param || b.variable_code;
+                    const resolved = urlParams[paramKey] ?? b.default_value ?? '';
+                    if (resolved !== '') {
+                        hiddenDefaults[b.variable_code] = resolved;
+                    }
+                }
+            }
+        };
+        walk(instrument.schema_snapshot.blocks ?? []);
+        if (Object.keys(hiddenDefaults).length > 0) {
+            setAnswersRaw((prev) => ({ ...hiddenDefaults, ...prev }));
+        }
+    }, [instrument, urlParams]);
 
     const recordEvent = useCallback(
         (slug: string, token: string, eventType: string, blockId: string | null = null) => {
@@ -308,8 +332,71 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
         }
     };
 
+    const validatePageBlocks = (blocksToCheck: SchemaBlock[]): boolean => {
+        const nextErrors: Record<string, string> = {};
+
+        const inspect = (list: SchemaBlock[]) => {
+            for (const block of list) {
+                if (!visibleSet.has(block.block_id)) continue;
+                if (block.type === 'group') {
+                    inspect(block.children);
+                    continue;
+                }
+                if (
+                    block.type === 'content_markdown' ||
+                    block.type === 'content_callout' ||
+                    block.type === 'page_break' ||
+                    block.type === 'hidden_field' ||
+                    block.type === 'question_matrix'
+                ) {
+                    continue;
+                }
+
+                const val = evaluation.effectiveAnswersRaw[block.variable_code];
+                const isEmpty =
+                    val === undefined ||
+                    val === null ||
+                    val === '' ||
+                    (Array.isArray(val) && val.length === 0);
+
+                if (block.type === 'question_consent' && block.required && val !== true) {
+                    nextErrors[block.block_id] = 'Debes aceptar para continuar.';
+                    continue;
+                }
+
+                if (block.required && isEmpty && block.type !== 'question_boolean') {
+                    nextErrors[block.block_id] = 'Esta pregunta es obligatoria.';
+                    continue;
+                }
+
+                if (block.type === 'question_boolean' && block.required && typeof val !== 'boolean') {
+                    nextErrors[block.block_id] = 'Selecciona una opción para continuar.';
+                    continue;
+                }
+
+                if (!isEmpty && block.type === 'question_email') {
+                    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                    if (!emailRegex.test(String(val))) {
+                        nextErrors[block.block_id] = 'Ingresa un correo electrónico válido.';
+                    }
+                }
+
+                if (!isEmpty && block.type === 'question_url') {
+                    if (!/^https?:\/\/.+/i.test(String(val))) {
+                        nextErrors[block.block_id] = 'Ingresa una URL válida que inicie con http:// o https://.';
+                    }
+                }
+            }
+        };
+
+        inspect(blocksToCheck);
+        setValidationErrors(nextErrors);
+        return Object.keys(nextErrors).length === 0;
+    };
+
     const handleComplete = async () => {
         if (!sessionToken) return;
+        if (!validatePageBlocks(currentPage)) return;
         setSubmitting(true);
         try {
             const deltas = { ...pendingLatenciesRef.current };
@@ -343,6 +430,23 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
         if (block.type === 'content_markdown') {
             const text = resolvePiping(block.content, evaluation.effectiveAnswersRaw, urlParams);
             return <MarkdownContent key={block.block_id} content={text} />;
+        }
+
+        if (block.type === 'content_callout') {
+            return (
+                <CalloutCard
+                    key={block.block_id}
+                    block={{
+                        ...block,
+                        title: resolvePiping(block.title, evaluation.effectiveAnswersRaw, urlParams),
+                        content: resolvePiping(block.content, evaluation.effectiveAnswersRaw, urlParams),
+                    }}
+                />
+            );
+        }
+
+        if (block.type === 'hidden_field') {
+            return null;
         }
 
         if (block.type === 'group') {
@@ -502,6 +606,17 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
                             )}
                         </div>
                     )}
+                    <ExtendedQuestionInput
+                        block={block}
+                        value={currentVal}
+                        onChange={(nextVal) => {
+                            setValidationErrors((prev) => ({ ...prev, [block.block_id]: '' }));
+                            setAnswer(block.block_id, block.variable_code, nextVal);
+                        }}
+                    />
+                    {validationErrors[block.block_id] && (
+                        <p className="text-destructive mt-2 text-xs">{validationErrors[block.block_id]}</p>
+                    )}
                 </CardContent>
             </Card>
         );
@@ -569,7 +684,11 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
                                 <Button
                                     type="button"
                                     style={{ backgroundColor: 'var(--survey-accent)', borderRadius: 'var(--survey-radius)' }}
-                                    onClick={() => setPageIndex((p) => p + 1)}
+                                    onClick={() => {
+                                        if (validatePageBlocks(currentPage)) {
+                                            setPageIndex((p) => p + 1);
+                                        }
+                                    }}
                                 >
                                     Siguiente
                                 </Button>

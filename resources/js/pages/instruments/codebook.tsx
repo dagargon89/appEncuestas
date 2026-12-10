@@ -37,7 +37,7 @@ interface Props {
 
 export default function InstrumentCodebook({ workspace, instrument, versions, selected_version }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Workspaces', href: '/workspaces' },
+        { title: 'Espacios de trabajo', href: '/workspaces' },
         { title: workspace.name, href: `/workspaces/${workspace.id}` },
         { title: instrument.title, href: `/instruments/${instrument.id}` },
         { title: 'Codebook', href: `/instruments/${instrument.id}/codebook` },

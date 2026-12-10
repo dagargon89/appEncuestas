@@ -43,7 +43,7 @@ interface Props {
 
 export default function WorkspaceShow({ workspace, permissions, instruments }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Workspaces', href: '/workspaces' },
+        { title: 'Espacios de trabajo', href: '/workspaces' },
         { title: workspace.name, href: `/workspaces/${workspace.id}` },
     ];
 

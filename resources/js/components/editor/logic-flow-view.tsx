@@ -11,7 +11,7 @@ interface LogicFlowViewProps {
 function flattenQuestionNodes(blocks: SchemaBlock[]): { block_id: string; label: string; varCodes: string[]; type: string }[] {
     const out: { block_id: string; label: string; varCodes: string[]; type: string }[] = [];
     for (const block of blocks) {
-        if (block.type === 'page_break' || block.type === 'content_markdown') continue;
+        if (block.type === 'page_break' || block.type === 'content_markdown' || block.type === 'content_callout') continue;
         if (block.type === 'group') {
             out.push({ block_id: block.block_id, label: `[Grupo] ${block.title}`, varCodes: [], type: 'group' });
             out.push(...flattenQuestionNodes(block.children));
@@ -50,19 +50,21 @@ export default function LogicFlowView({ blocks, logic }: LogicFlowViewProps) {
             data: {
                 label: (
                     <div className="text-left">
-                        <div className="font-mono text-[10px] opacity-65">
+                        <div className="text-muted-foreground font-mono text-[10px]">
                             {item.varCodes.length > 0 ? item.varCodes.join(', ') : item.type}
                         </div>
-                        <div className="line-clamp-2 text-xs font-medium">{item.label}</div>
+                        <div className="text-card-foreground line-clamp-2 text-xs font-medium">{item.label}</div>
                     </div>
                 ),
             },
             style: {
                 width: 220,
                 borderRadius: 10,
-                border: item.type === 'group' ? '2px dashed #64748b' : '1px solid #cbd5e1',
-                background: '#ffffff',
-                padding: 8,
+                border: item.type === 'group' ? '2px dashed var(--primary)' : '1px solid var(--border)',
+                background: 'var(--card)',
+                color: 'var(--card-foreground)',
+                padding: 10,
+                boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
             },
         }));
 
@@ -88,10 +90,10 @@ export default function LogicFlowView({ blocks, logic }: LogicFlowViewProps) {
     }, [blocks, logic]);
 
     return (
-        <div className="h-full w-full">
+        <div className="bg-background h-full w-full">
             <ReactFlow nodes={nodes} edges={edges} fitView>
-                <Background />
-                <Controls />
+                <Background color="var(--border)" gap={20} size={1.5} />
+                <Controls className="[&>button]:!border-border [&>button]:!bg-card [&>button]:!text-card-foreground [&>button:hover]:!bg-accent" />
             </ReactFlow>
         </div>
     );

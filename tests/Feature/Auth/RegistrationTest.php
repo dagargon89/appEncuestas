@@ -16,7 +16,7 @@ class RegistrationTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_new_users_can_register()
+    public function test_new_users_can_register(): void
     {
         $response = $this->post('/register', [
             'name' => 'Test User',
@@ -26,6 +26,12 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $this->assertDatabaseHas('users', [
+            'email' => 'test@example.com',
+            'system_role' => 'user',
+            'account_status' => 'pending',
+            'can_create_workspaces' => false,
+        ]);
+        $response->assertRedirect(route('account.pending', absolute: false));
     }
 }

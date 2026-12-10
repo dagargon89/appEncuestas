@@ -83,3 +83,88 @@ export const QuestionFileNode = createQuestionNode('questionFile', 'Adjuntar doc
     allowed_mimes: { default: () => ['application/pdf', 'image/png', 'image/jpeg'] },
     max_size_kb: { default: 5120 },
 });
+export const QuestionConsentNode = createQuestionNode('questionConsent', 'Consentimiento informado', {
+    required: { default: true },
+    consent_text: { default: 'He leído y acepto los términos y el aviso de privacidad.' },
+});
+export const QuestionDropdownNode = createQuestionNode('questionDropdown', 'Lista desplegable', {
+    options: {
+        default: () => [
+            { id: generateUuid(), label: 'Opción 1', numeric_value: 1 },
+            { id: generateUuid(), label: 'Opción 2', numeric_value: 2 },
+            { id: generateUuid(), label: 'Opción 3', numeric_value: 3 },
+        ],
+    },
+});
+export const QuestionDateNode = createQuestionNode('questionDate', 'Fecha', {
+    min_date: { default: null },
+    max_date: { default: null },
+    include_time: { default: false },
+});
+export const QuestionEmailNode = createQuestionNode('questionEmail', 'Correo electrónico');
+export const QuestionPhoneNode = createQuestionNode('questionPhone', 'Teléfono');
+export const QuestionBooleanNode = createQuestionNode('questionBoolean', 'Pregunta de Sí / No', {
+    yes_label: { default: 'Sí' },
+    no_label: { default: 'No' },
+});
+export const QuestionNpsNode = createQuestionNode('questionNps', '¿Qué tan probable es que nos recomiendes?', {
+    min: { default: 0 },
+    max: { default: 10 },
+    min_label: { default: 'Nada probable' },
+    max_label: { default: 'Muy probable' },
+});
+export const QuestionRatingNode = createQuestionNode('questionRating', 'Calificación con estrellas', {
+    min: { default: 1 },
+    max: { default: 5 },
+});
+export const QuestionSliderNode = createQuestionNode('questionSlider', 'Deslizador numérico', {
+    min: { default: 0 },
+    max: { default: 100 },
+    step: { default: 1 },
+    min_label: { default: 'Mínimo' },
+    max_label: { default: 'Máximo' },
+});
+export const QuestionRankingNode = createQuestionNode('questionRanking', 'Ordena por prioridad', {
+    options: {
+        default: () => [
+            { id: generateUuid(), label: 'Elemento 1', numeric_value: 1 },
+            { id: generateUuid(), label: 'Elemento 2', numeric_value: 2 },
+            { id: generateUuid(), label: 'Elemento 3', numeric_value: 3 },
+        ],
+    },
+});
+export const QuestionUrlNode = createQuestionNode('questionUrl', 'Sitio web o enlace');
+export const QuestionSignatureNode = createQuestionNode('questionSignature', 'Firma digital');
+export const HiddenFieldNode = createQuestionNode('hiddenField', 'Campo oculto (UTM / parámetro)', {
+    url_param: { default: 'utm_source' },
+    default_value: { default: '' },
+});
+export const ContentCalloutNode = createQuestionNode('contentCallout', 'Instrucción importante', {
+    tone: { default: 'info' },
+    title: { default: 'Instrucción importante' },
+    content: { default: 'Lee cuidadosamente antes de continuar.' },
+});
+
+export const ALL_QUESTION_NODES = [
+    QuestionShortTextNode,
+    QuestionLongTextNode,
+    QuestionNumberNode,
+    QuestionSingleChoiceNode,
+    QuestionMultiChoiceNode,
+    QuestionLikertNode,
+    QuestionFileNode,
+    QuestionConsentNode,
+    QuestionDropdownNode,
+    QuestionDateNode,
+    QuestionEmailNode,
+    QuestionPhoneNode,
+    QuestionBooleanNode,
+    QuestionNpsNode,
+    QuestionRatingNode,
+    QuestionSliderNode,
+    QuestionRankingNode,
+    QuestionUrlNode,
+    QuestionSignatureNode,
+    HiddenFieldNode,
+    ContentCalloutNode,
+];

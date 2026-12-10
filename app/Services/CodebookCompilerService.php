@@ -41,7 +41,7 @@ class CodebookCompilerService
                 continue;
             }
 
-            if (in_array($type, ['content_markdown', 'page_break'], true)) {
+            if (in_array($type, ['content_markdown', 'content_callout', 'page_break'], true)) {
                 continue;
             }
 
@@ -76,13 +76,27 @@ class CodebookCompilerService
             }
 
             $options = is_array($block['options'] ?? null) ? $block['options'] : [];
-            [$valueLabels, $min, $max] = count($options) > 0
-                ? $this->extractScaleMeta($options)
-                : [
-                    [],
-                    is_numeric($block['min'] ?? null) ? (float) $block['min'] : null,
-                    is_numeric($block['max'] ?? null) ? (float) $block['max'] : null,
+            if (count($options) > 0) {
+                [$valueLabels, $min, $max] = $this->extractScaleMeta($options);
+            } elseif ($type === 'question_boolean') {
+                $valueLabels = [
+                    '0' => (string) ($block['no_label'] ?? 'No'),
+                    '1' => (string) ($block['yes_label'] ?? 'Sí'),
                 ];
+                $min = 0.0;
+                $max = 1.0;
+            } elseif ($type === 'question_consent') {
+                $valueLabels = [
+                    '0' => 'No aceptado',
+                    '1' => 'Aceptado',
+                ];
+                $min = 0.0;
+                $max = 1.0;
+            } else {
+                $valueLabels = [];
+                $min = is_numeric($block['min'] ?? null) ? (float) $block['min'] : null;
+                $max = is_numeric($block['max'] ?? null) ? (float) $block['max'] : null;
+            }
 
             $entries[] = [
                 'variable_code' => (string) ($block['variable_code'] ?? ''),

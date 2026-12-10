@@ -11,6 +11,14 @@ function localizeBlocks(blocks: readonly SchemaBlock[], tr: LocaleTranslation): 
             };
         }
 
+        if (block.type === 'content_callout') {
+            return {
+                ...block,
+                title: bTr?.title && bTr.title.trim() !== '' ? bTr.title : block.title,
+                content: bTr?.content && bTr.content.trim() !== '' ? bTr.content : block.content,
+            };
+        }
+
         if (block.type === 'page_break') {
             return {
                 ...block,

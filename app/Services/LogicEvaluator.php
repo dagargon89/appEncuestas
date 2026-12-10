@@ -128,7 +128,7 @@ class LogicEvaluator
                 continue;
             }
 
-            if (! $isVisible && ! in_array($type, ['content_markdown', 'page_break'], true)) {
+            if (! $isVisible && ! in_array($type, ['content_markdown', 'content_callout', 'page_break'], true)) {
                 $shouldClear = array_key_exists('clear_value_on_hide', $block)
                     ? (bool) $block['clear_value_on_hide']
                     : $defaultClearOnHide;

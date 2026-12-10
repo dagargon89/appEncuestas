@@ -1,4 +1,5 @@
 import { MarkdownContent } from '@/components/markdown-content';
+import { CalloutCard, ExtendedQuestionInput } from '@/components/survey/extended-question-input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -39,6 +40,19 @@ function splitPages(blocks: SchemaBlock[]): SchemaBlock[][] {
 function PreviewBlock({ block }: { block: SchemaBlock }) {
     if (block.type === 'content_markdown') {
         return <MarkdownContent content={block.content} />;
+    }
+
+    if (block.type === 'content_callout') {
+        return <CalloutCard block={block} />;
+    }
+
+    if (block.type === 'hidden_field') {
+        return (
+            <div className="border-border bg-muted/40 text-muted-foreground rounded-lg border border-dashed px-4 py-3 text-xs">
+                <strong>Campo oculto:</strong> <code className="font-mono">{block.variable_code}</code> (captura{' '}
+                <code className="font-mono">?{block.url_param || block.variable_code}=...</code>) — no visible para el encuestado.
+            </div>
+        );
     }
 
     if (block.type === 'group') {
@@ -146,6 +160,7 @@ function PreviewBlock({ block }: { block: SchemaBlock }) {
                         ))}
                     </div>
                 )}
+                <ExtendedQuestionInput block={block} value={undefined} onChange={() => {}} />
             </CardContent>
         </Card>
     );
@@ -153,7 +168,7 @@ function PreviewBlock({ block }: { block: SchemaBlock }) {
 
 export default function InstrumentPreview({ workspace, instrument }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Workspaces', href: '/workspaces' },
+        { title: 'Espacios de trabajo', href: '/workspaces' },
         { title: workspace.name, href: `/workspaces/${workspace.id}` },
         { title: instrument.title, href: `/instruments/${instrument.id}` },
         { title: 'Vista previa', href: `/instruments/${instrument.id}/preview` },

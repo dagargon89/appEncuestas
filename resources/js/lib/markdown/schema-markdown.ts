@@ -10,6 +10,20 @@ const CANONICAL_TO_TAG: Record<string, string> = {
     question_likert: 'likert',
     question_matrix: 'matrix',
     question_file: 'file',
+    question_consent: 'consent',
+    question_dropdown: 'dropdown',
+    question_date: 'date',
+    question_email: 'email',
+    question_phone: 'phone',
+    question_boolean: 'boolean',
+    question_nps: 'nps',
+    question_rating: 'rating',
+    question_slider: 'slider',
+    question_ranking: 'ranking',
+    question_url: 'url',
+    question_signature: 'signature',
+    hidden_field: 'hidden',
+    content_callout: 'callout',
 };
 
 const TAG_TO_TIPTAP: Record<string, string> = {
@@ -21,11 +35,29 @@ const TAG_TO_TIPTAP: Record<string, string> = {
     likert: 'questionLikert',
     matrix: 'questionMatrix',
     file: 'questionFile',
+    consent: 'questionConsent',
+    dropdown: 'questionDropdown',
+    date: 'questionDate',
+    email: 'questionEmail',
+    phone: 'questionPhone',
+    boolean: 'questionBoolean',
+    nps: 'questionNps',
+    rating: 'questionRating',
+    slider: 'questionSlider',
+    ranking: 'questionRanking',
+    url: 'questionUrl',
+    signature: 'questionSignature',
+    hidden: 'hiddenField',
+    callout: 'contentCallout',
 };
 
 function serializeBlock(block: SchemaBlock): string {
     if (block.type === 'content_markdown') {
         return block.content;
+    }
+
+    if (block.type === 'content_callout') {
+        return `:::callout [id=${block.block_id} tone=${block.tone}]\n${block.title}\n${block.content}\n:::`;
     }
 
     if (block.type === 'page_break') {

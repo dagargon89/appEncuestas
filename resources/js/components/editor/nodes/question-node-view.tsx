@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type ChoiceOption } from '@/types/schema';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
-import { ArrowDownUp, Paperclip, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { ArrowDownUp, Calendar, EyeOff, Info, Link2, Mail, Paperclip, PenTool, Phone, Plus, SlidersHorizontal, Star, Trash2 } from 'lucide-react';
 import { useEditorSelection } from '../editor-context';
 import { generateUuid } from '../extensions/unique-block-id';
 
@@ -15,6 +15,20 @@ const TYPE_LABELS: Record<string, string> = {
     questionMultiChoice: 'Opción múltiple',
     questionLikert: 'Escala Likert',
     questionFile: 'Archivo adjunto',
+    questionConsent: 'Consentimiento',
+    questionDropdown: 'Lista desplegable',
+    questionDate: 'Fecha / Hora',
+    questionEmail: 'Correo electrónico',
+    questionPhone: 'Teléfono',
+    questionBoolean: 'Sí / No',
+    questionNps: 'NPS (0–10)',
+    questionRating: 'Estrellas',
+    questionSlider: 'Deslizador',
+    questionRanking: 'Ranking',
+    questionUrl: 'URL / Enlace',
+    questionSignature: 'Firma digital',
+    hiddenField: 'Campo oculto',
+    contentCallout: 'Aviso / Instrucción',
 };
 
 export function QuestionNodeView({ node, updateAttributes, deleteNode }: NodeViewProps) {
@@ -31,7 +45,13 @@ export function QuestionNodeView({ node, updateAttributes, deleteNode }: NodeVie
     const isReversed = Boolean(node.attrs.is_reversed);
     const options = (node.attrs.options as ChoiceOption[] | undefined) ?? [];
 
-    const hasOptions = ['questionSingleChoice', 'questionMultiChoice', 'questionLikert'].includes(nodeType);
+    const hasOptions = [
+        'questionSingleChoice',
+        'questionMultiChoice',
+        'questionLikert',
+        'questionDropdown',
+        'questionRanking',
+    ].includes(nodeType);
 
     const updateOption = (index: number, patch: Partial<ChoiceOption>) => {
         const next = options.map((opt, idx) => (idx === index ? { ...opt, ...patch } : opt));
@@ -115,20 +135,40 @@ export function QuestionNodeView({ node, updateAttributes, deleteNode }: NodeVie
                 </div>
             </div>
 
-            <div className="space-y-2">
-                <Input
-                    value={label}
-                    onChange={(e) => updateAttributes({ label: e.target.value })}
-                    placeholder="Escribe el enunciado de la pregunta..."
-                    className="border-none px-0 text-base font-medium shadow-none focus-visible:ring-0"
-                />
-                <Input
-                    value={helpText}
-                    onChange={(e) => updateAttributes({ help_text: e.target.value })}
-                    placeholder="Texto de ayuda opcional (soporta {{VARIABLE | respaldo}})"
-                    className="text-muted-foreground h-7 border-none px-0 text-xs shadow-none focus-visible:ring-0"
-                />
-            </div>
+            {nodeType === 'contentCallout' ? (
+                <div className="bg-accent/50 border-primary/30 space-y-2 rounded-md border p-3">
+                    <div className="flex items-center gap-2">
+                        <Info className="text-primary h-4 w-4 shrink-0" />
+                        <Input
+                            value={(node.attrs.title as string) || ''}
+                            onChange={(e) => updateAttributes({ title: e.target.value })}
+                            placeholder="Título del aviso o instrucción..."
+                            className="h-7 border-none bg-transparent px-0 text-sm font-semibold shadow-none focus-visible:ring-0"
+                        />
+                    </div>
+                    <Input
+                        value={(node.attrs.content as string) || ''}
+                        onChange={(e) => updateAttributes({ content: e.target.value })}
+                        placeholder="Escribe el mensaje informativo..."
+                        className="text-muted-foreground h-7 border-none bg-transparent px-0 text-xs shadow-none focus-visible:ring-0"
+                    />
+                </div>
+            ) : (
+                <div className="space-y-2">
+                    <Input
+                        value={label}
+                        onChange={(e) => updateAttributes({ label: e.target.value })}
+                        placeholder="Escribe el enunciado de la pregunta..."
+                        className="border-none px-0 text-base font-medium shadow-none focus-visible:ring-0"
+                    />
+                    <Input
+                        value={helpText}
+                        onChange={(e) => updateAttributes({ help_text: e.target.value })}
+                        placeholder="Texto de ayuda opcional (soporta {{VARIABLE | respaldo}})"
+                        className="text-muted-foreground h-7 border-none px-0 text-xs shadow-none focus-visible:ring-0"
+                    />
+                </div>
+            )}
 
             <div className="mt-3">
                 {nodeType === 'questionShortText' && (
@@ -156,13 +196,117 @@ export function QuestionNodeView({ node, updateAttributes, deleteNode }: NodeVie
                         </span>
                     </div>
                 )}
+                {nodeType === 'questionConsent' && (
+                    <div className="bg-muted/40 flex items-center gap-2 rounded-md border border-dashed px-3 py-2.5 text-xs">
+                        <span>☑</span>
+                        <Input
+                            value={(node.attrs.consent_text as string) || ''}
+                            onChange={(e) => updateAttributes({ consent_text: e.target.value })}
+                            placeholder="Texto de aceptación legal..."
+                            className="h-6 border-none bg-transparent px-0 text-xs shadow-none focus-visible:ring-0"
+                        />
+                    </div>
+                )}
+                {nodeType === 'questionDate' && (
+                    <div className="text-muted-foreground flex items-center gap-2 rounded-md border border-dashed px-3 py-2 text-xs">
+                        <Calendar className="h-4 w-4" />
+                        <span>Selector de fecha{node.attrs.include_time ? ' y hora' : ''} (AAAA-MM-DD)</span>
+                    </div>
+                )}
+                {nodeType === 'questionEmail' && (
+                    <div className="text-muted-foreground flex items-center gap-2 rounded-md border border-dashed px-3 py-2 text-xs">
+                        <Mail className="h-4 w-4" />
+                        <span>correo@ejemplo.com</span>
+                    </div>
+                )}
+                {nodeType === 'questionPhone' && (
+                    <div className="text-muted-foreground flex items-center gap-2 rounded-md border border-dashed px-3 py-2 text-xs">
+                        <Phone className="h-4 w-4" />
+                        <span>+52 55 1234 5678</span>
+                    </div>
+                )}
+                {nodeType === 'questionUrl' && (
+                    <div className="text-muted-foreground flex items-center gap-2 rounded-md border border-dashed px-3 py-2 text-xs">
+                        <Link2 className="h-4 w-4" />
+                        <span>https://ejemplo.com</span>
+                    </div>
+                )}
+                {nodeType === 'questionBoolean' && (
+                    <div className="flex gap-2">
+                        <span className="border-border rounded-md border px-4 py-1.5 text-xs font-medium">
+                            {(node.attrs.yes_label as string) || 'Sí'}
+                        </span>
+                        <span className="border-border rounded-md border px-4 py-1.5 text-xs font-medium">
+                            {(node.attrs.no_label as string) || 'No'}
+                        </span>
+                    </div>
+                )}
+                {nodeType === 'questionNps' && (
+                    <div className="space-y-1.5">
+                        <div className="grid grid-cols-11 gap-1">
+                            {Array.from({ length: 11 }, (_, n) => (
+                                <span
+                                    key={n}
+                                    className="border-border text-muted-foreground rounded border py-1 text-center font-mono text-[11px]"
+                                >
+                                    {n}
+                                </span>
+                            ))}
+                        </div>
+                        <div className="text-muted-foreground flex justify-between text-[11px]">
+                            <span>{(node.attrs.min_label as string) || 'Nada probable'}</span>
+                            <span>{(node.attrs.max_label as string) || 'Muy probable'}</span>
+                        </div>
+                    </div>
+                )}
+                {nodeType === 'questionRating' && (
+                    <div className="text-muted-foreground flex items-center gap-1">
+                        {Array.from({ length: Math.min(10, Math.max(3, Number(node.attrs.max ?? 5))) }, (_, i) => (
+                            <Star key={i} className="h-5 w-5" />
+                        ))}
+                    </div>
+                )}
+                {nodeType === 'questionSlider' && (
+                    <div className="space-y-1">
+                        <div className="bg-muted h-2 w-full rounded-full" />
+                        <div className="text-muted-foreground flex justify-between font-mono text-[11px]">
+                            <span>
+                                {String(node.attrs.min ?? 0)} {node.attrs.min_label ? `(${String(node.attrs.min_label)})` : ''}
+                            </span>
+                            <span>
+                                {String(node.attrs.max ?? 100)} {node.attrs.max_label ? `(${String(node.attrs.max_label)})` : ''}
+                            </span>
+                        </div>
+                    </div>
+                )}
+                {nodeType === 'questionSignature' && (
+                    <div className="text-muted-foreground flex items-center gap-2 rounded-md border border-dashed px-3 py-5 text-xs">
+                        <PenTool className="h-4 w-4" />
+                        <span>Área de firma digital (mouse o pantalla táctil)</span>
+                    </div>
+                )}
+                {nodeType === 'hiddenField' && (
+                    <div className="text-muted-foreground flex flex-wrap items-center gap-2 rounded-md border border-dashed px-3 py-2 text-xs">
+                        <EyeOff className="h-4 w-4" />
+                        <span>
+                            No visible para el encuestado · Parámetro URL:{' '}
+                            <code className="text-foreground font-mono">?{(node.attrs.url_param as string) || variableCode || 'param'}=...</code>
+                        </span>
+                    </div>
+                )}
 
                 {hasOptions && (
                     <div className="space-y-1.5">
                         {options.map((opt, idx) => (
                             <div key={opt.id} className="flex items-center gap-2">
                                 <span className="text-muted-foreground w-5 text-center text-xs">
-                                    {nodeType === 'questionMultiChoice' ? '☐' : '○'}
+                                    {nodeType === 'questionMultiChoice'
+                                        ? '☐'
+                                        : nodeType === 'questionRanking'
+                                          ? `${idx + 1}.`
+                                          : nodeType === 'questionDropdown'
+                                            ? '▾'
+                                            : '○'}
                                 </span>
                                 <Input
                                     value={opt.label}

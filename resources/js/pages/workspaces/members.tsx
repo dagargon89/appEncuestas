@@ -36,7 +36,7 @@ interface Props {
 
 export default function WorkspaceMembers({ workspace, members, roles, can_manage_members }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Workspaces', href: '/workspaces' },
+        { title: 'Espacios de trabajo', href: '/workspaces' },
         { title: workspace.name, href: `/workspaces/${workspace.id}` },
         { title: 'Miembros', href: `/workspaces/${workspace.id}/members` },
     ];

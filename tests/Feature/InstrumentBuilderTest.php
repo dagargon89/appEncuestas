@@ -4,6 +4,8 @@ use App\Enums\WorkspaceRole;
 use App\Models\Instrument;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\CodebookCompilerService;
+use App\Services\ScoringEngineService;
 use Illuminate\Support\Str;
 
 function setupBuilderContext(WorkspaceRole $role = WorkspaceRole::Editor): array
@@ -177,4 +179,65 @@ it('impide a un analyst acceder al constructor o guardar borradores', function (
     $this->actingAs($analyst)
         ->patchJson(route('instruments.draft.save', $instrument), ['title' => 'Intento'])
         ->assertForbidden();
+});
+
+it('normaliza y compila en codebook los 14 nuevos tipos de bloque del constructor', function () {
+    [$user, , $instrument] = setupBuilderContext(WorkspaceRole::Owner);
+
+    $editorDoc = [
+        'type' => 'doc',
+        'content' => [
+            ['type' => 'contentCallout', 'attrs' => ['tone' => 'info', 'title' => 'Bienvenido', 'content' => 'Lee antes de responder']],
+            ['type' => 'questionConsent', 'attrs' => ['label' => 'Privacidad', 'variable_code' => 'CONSENT', 'required' => true]],
+            ['type' => 'questionDropdown', 'attrs' => ['label' => 'País', 'variable_code' => 'PAIS']],
+            ['type' => 'questionDate', 'attrs' => ['label' => 'Fecha', 'variable_code' => 'FECHA', 'include_time' => true]],
+            ['type' => 'questionEmail', 'attrs' => ['label' => 'Correo', 'variable_code' => 'EMAIL']],
+            ['type' => 'questionPhone', 'attrs' => ['label' => 'Teléfono', 'variable_code' => 'TEL']],
+            ['type' => 'questionBoolean', 'attrs' => ['label' => '¿Aceptas?', 'variable_code' => 'SI_NO']],
+            ['type' => 'questionNps', 'attrs' => ['label' => 'NPS', 'variable_code' => 'NPS', 'dimension_code' => 'SAT']],
+            ['type' => 'questionRating', 'attrs' => ['label' => 'Estrellas', 'variable_code' => 'STARS', 'max' => 5, 'dimension_code' => 'SAT']],
+            ['type' => 'questionSlider', 'attrs' => ['label' => 'Nivel', 'variable_code' => 'SLIDER', 'min' => 0, 'max' => 100]],
+            ['type' => 'questionRanking', 'attrs' => ['label' => 'Prioridad', 'variable_code' => 'RANK']],
+            ['type' => 'questionUrl', 'attrs' => ['label' => 'Sitio web', 'variable_code' => 'WEB']],
+            ['type' => 'questionSignature', 'attrs' => ['label' => 'Firma', 'variable_code' => 'FIRMA']],
+            ['type' => 'hiddenField', 'attrs' => ['label' => 'UTM', 'variable_code' => 'UTM_SRC', 'url_param' => 'utm_source']],
+        ],
+    ];
+
+    $this->actingAs($user)
+        ->patchJson(route('instruments.draft.save', $instrument), [
+            'editor_doc' => $editorDoc,
+            'dimensions' => [
+                ['code' => 'SAT', 'name' => 'Satisfacción', 'aggregation' => 'mean'],
+            ],
+        ])
+        ->assertOk();
+
+    $instrument->refresh();
+    $schema = $instrument->draft_schema;
+
+    expect($schema['blocks'])->toHaveCount(14)
+        ->and($schema['blocks'][0]['type'])->toBe('content_callout')
+        ->and($schema['blocks'][13]['type'])->toBe('hidden_field')
+        ->and($schema['variables'])->toHaveCount(13);
+
+    $codebook = app(CodebookCompilerService::class)->compile($schema);
+    expect($codebook['variables'])->toHaveCount(13);
+
+    $scoring = app(ScoringEngineService::class)->evaluate($schema, [
+        'CONSENT' => true,
+        'SI_NO' => true,
+        'NPS' => 10,
+        'STARS' => 4,
+        'SLIDER' => 80,
+        'UTM_SRC' => 'scalegrid',
+    ]);
+
+    expect($scoring['answers_coded']['CONSENT'])->toBe(1)
+        ->and($scoring['answers_coded']['SI_NO'])->toBe(1)
+        ->and($scoring['answers_coded']['NPS'])->toBe(10)
+        ->and($scoring['answers_coded']['STARS'])->toBe(4)
+        ->and($scoring['answers_coded']['SLIDER'])->toBe(80)
+        ->and($scoring['answers_coded']['UTM_SRC'])->toBe('scalegrid')
+        ->and($scoring['computed_scores']['SAT'])->toBe(7.0);
 });

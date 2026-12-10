@@ -36,5 +36,12 @@ export interface User {
     email_verified_at: string | null;
     created_at: string;
     updated_at: string;
+    system_role?: 'admin' | 'user';
+    system_role_label?: string;
+    account_status?: 'pending' | 'approved' | 'suspended';
+    account_status_label?: string;
+    is_admin?: boolean;
+    is_approved?: boolean;
+    can_create_workspaces?: boolean;
     [key: string]: unknown; // This allows for additional properties...
 }

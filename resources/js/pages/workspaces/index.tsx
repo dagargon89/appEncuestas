@@ -5,8 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FileText, Plus, Users } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
@@ -25,10 +25,13 @@ interface Props {
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Workspaces', href: '/workspaces' },
+    { title: 'Espacios de trabajo', href: '/workspaces' },
 ];
 
 export default function WorkspacesIndex({ workspaces }: Props) {
+    const { auth } = usePage<SharedData>().props;
+    const canCreateWorkspaces = Boolean(auth.user?.can_create_workspaces);
+
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
     });
@@ -42,47 +45,56 @@ export default function WorkspacesIndex({ workspaces }: Props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Workspaces" />
+            <Head title="Espacios de trabajo" />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">Workspaces</h1>
+                        <h1 className="text-2xl font-semibold tracking-tight">Espacios de trabajo</h1>
                         <p className="text-muted-foreground text-sm">
                             Espacios de trabajo para organizar tus instrumentos de investigación y equipos.
                         </p>
                     </div>
                 </div>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">Crear nuevo workspace</CardTitle>
-                        <CardDescription>Quedarás asignado automáticamente como propietario (owner).</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                            <div className="grid flex-1 gap-1.5">
-                                <Label htmlFor="workspace-name">Nombre del workspace</Label>
-                                <Input
-                                    id="workspace-name"
-                                    value={data.name}
-                                    onChange={(e) => setData('name', e.target.value)}
-                                    placeholder="Ej. Laboratorio de Psicometría"
-                                    required
-                                />
-                                <InputError message={errors.name} />
-                            </div>
-                            <Button type="submit" disabled={processing}>
-                                <Plus className="mr-2 h-4 w-4" />
-                                Crear workspace
-                            </Button>
-                        </form>
-                    </CardContent>
-                </Card>
+                {canCreateWorkspaces ? (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">Crear nuevo espacio de trabajo</CardTitle>
+                            <CardDescription>Quedarás asignado automáticamente como propietario.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                                <div className="grid flex-1 gap-1.5">
+                                    <Label htmlFor="workspace-name">Nombre del espacio de trabajo</Label>
+                                    <Input
+                                        id="workspace-name"
+                                        value={data.name}
+                                        onChange={(e) => setData('name', e.target.value)}
+                                        placeholder="Ej. Laboratorio de Psicometría"
+                                        required
+                                    />
+                                    <InputError message={errors.name} />
+                                </div>
+                                <Button type="submit" disabled={processing}>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    Crear espacio
+                                </Button>
+                            </form>
+                        </CardContent>
+                    </Card>
+                ) : (
+                    <Card>
+                        <CardContent className="text-muted-foreground py-4 text-sm">
+                            Tu cuenta está habilitada para colaborar en los espacios donde seas invitado. Si necesitas crear nuevos espacios de
+                            trabajo, solicítalo a un administrador.
+                        </CardContent>
+                    </Card>
+                )}
 
                 {workspaces.length === 0 ? (
                     <Card>
                         <CardContent className="text-muted-foreground py-12 text-center text-sm">
-                            Aún no perteneces a ningún workspace. Crea el primero arriba para empezar.
+                            Aún no perteneces a ningún espacio de trabajo. Crea el primero arriba para empezar.
                         </CardContent>
                     </Card>
                 ) : (

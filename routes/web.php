@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\AccountPendingController;
+use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InstrumentAnalyticsController;
 use App\Http\Controllers\InstrumentBuilderController;
 use App\Http\Controllers\InstrumentCodebookController;
@@ -25,9 +28,17 @@ Route::get('files/signed/{submissionFile}', [SubmissionFileController::class, 'd
     ->name('files.signed.download');
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
-    })->name('dashboard');
+    Route::get('cuenta-pendiente', [AccountPendingController::class, 'show'])->name('account.pending');
+});
+
+Route::middleware(['auth', 'approved', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
+    Route::post('users', [AdminUserController::class, 'store'])->name('users.store');
+    Route::patch('users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+});
+
+Route::middleware(['auth', 'approved'])->group(function () {
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('workspaces', [WorkspaceController::class, 'index'])->name('workspaces.index');
     Route::post('workspaces', [WorkspaceController::class, 'store'])->name('workspaces.store');

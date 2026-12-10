@@ -28,7 +28,7 @@ interface Props {
 
 export default function InstrumentSubmissions({ workspace, instrument, filters, submissions, can_audit }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Workspaces', href: '/workspaces' },
+        { title: 'Espacios de trabajo', href: '/workspaces' },
         { title: workspace.name, href: `/workspaces/${workspace.id}` },
         { title: instrument.title, href: `/instruments/${instrument.id}` },
         { title: 'Respuestas', href: `/instruments/${instrument.id}/submissions` },

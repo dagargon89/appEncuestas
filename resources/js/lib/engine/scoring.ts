@@ -45,7 +45,7 @@ function codeBlocks(
             continue;
         }
 
-        if (block.type === 'content_markdown' || block.type === 'page_break') {
+        if (block.type === 'content_markdown' || block.type === 'content_callout' || block.type === 'page_break') {
             continue;
         }
 
@@ -70,7 +70,11 @@ function codeBlocks(
         const raw = answersRaw[block.variable_code];
         if (raw === null || raw === undefined || raw === '') continue;
 
-        if (block.type === 'question_likert' || block.type === 'question_single_choice') {
+        if (
+            block.type === 'question_likert' ||
+            block.type === 'question_single_choice' ||
+            block.type === 'question_dropdown'
+        ) {
             const options = block.options ?? [];
             const numeric = resolveOptionNumericValue(raw, options);
             if (numeric === null) continue;
@@ -79,6 +83,52 @@ function codeBlocks(
                 options.map((o) => o.numeric_value),
                 block.is_reversed,
             );
+            answersCoded[block.variable_code] = coded;
+            if (block.dimension_code) {
+                const list = dimensionItems.get(block.dimension_code) ?? [];
+                list.push({ value: coded, weight: block.weight ?? 1 });
+                dimensionItems.set(block.dimension_code, list);
+            }
+            continue;
+        }
+
+        if (block.type === 'question_boolean' || block.type === 'question_consent') {
+            const boolVal =
+                typeof raw === 'boolean'
+                    ? raw
+                    : ['1', 'true', 'yes', 'si', 'sí'].includes(String(raw).toLowerCase());
+            const numeric = boolVal ? 1 : 0;
+            const coded =
+                block.type === 'question_boolean'
+                    ? applyReverse(numeric, [0, 1], block.is_reversed)
+                    : numeric;
+            answersCoded[block.variable_code] = coded;
+            if (block.dimension_code) {
+                const list = dimensionItems.get(block.dimension_code) ?? [];
+                list.push({ value: coded, weight: block.weight ?? 1 });
+                dimensionItems.set(block.dimension_code, list);
+            }
+            continue;
+        }
+
+        if (block.type === 'question_nps' || block.type === 'question_rating' || block.type === 'question_slider') {
+            const num = Number(raw);
+            if (Number.isNaN(num)) continue;
+            const minVal =
+                typeof block.min === 'number'
+                    ? block.min
+                    : block.type === 'question_rating'
+                      ? 1
+                      : 0;
+            const maxVal =
+                typeof block.max === 'number'
+                    ? block.max
+                    : block.type === 'question_nps'
+                      ? 10
+                      : block.type === 'question_rating'
+                        ? 5
+                        : 100;
+            const coded = applyReverse(num, [minVal, maxVal], block.is_reversed);
             answersCoded[block.variable_code] = coded;
             if (block.dimension_code) {
                 const list = dimensionItems.get(block.dimension_code) ?? [];

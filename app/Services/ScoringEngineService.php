@@ -97,7 +97,7 @@ class ScoringEngineService
                 continue;
             }
 
-            if (in_array($type, ['content_markdown', 'page_break'], true)) {
+            if (in_array($type, ['content_markdown', 'content_callout', 'page_break'], true)) {
                 continue;
             }
 
@@ -143,7 +143,7 @@ class ScoringEngineService
                 continue;
             }
 
-            if (in_array($type, ['question_likert', 'question_single_choice'], true)) {
+            if (in_array($type, ['question_likert', 'question_single_choice', 'question_dropdown'], true)) {
                 $options = is_array($block['options'] ?? null) ? $block['options'] : [];
                 $numeric = $this->resolveOptionNumericValue($raw, $options);
                 if ($numeric === null) {
@@ -154,6 +154,52 @@ class ScoringEngineService
                     $this->extractScaleValues($options),
                     (bool) ($block['is_reversed'] ?? false),
                 );
+                $answersCoded[$varCode] = $this->normalizeNumber($coded);
+
+                $dimCode = is_string($block['dimension_code'] ?? null) && $block['dimension_code'] !== ''
+                    ? $block['dimension_code']
+                    : null;
+                if ($dimCode !== null) {
+                    $weight = is_numeric($block['weight'] ?? null) ? (float) $block['weight'] : 1.0;
+                    $dimensionItems[$dimCode][] = ['value' => $coded, 'weight' => $weight];
+                }
+
+                continue;
+            }
+
+            if (in_array($type, ['question_boolean', 'question_consent'], true)) {
+                $boolVal = is_bool($raw)
+                    ? $raw
+                    : in_array(strtolower((string) $raw), ['1', 'true', 'yes', 'si', 'sí'], true);
+                $numeric = $boolVal ? 1.0 : 0.0;
+                $coded = $type === 'question_boolean'
+                    ? $this->applyReverse($numeric, [0.0, 1.0], (bool) ($block['is_reversed'] ?? false))
+                    : $numeric;
+                $answersCoded[$varCode] = $this->normalizeNumber($coded);
+
+                $dimCode = is_string($block['dimension_code'] ?? null) && $block['dimension_code'] !== ''
+                    ? $block['dimension_code']
+                    : null;
+                if ($dimCode !== null) {
+                    $weight = is_numeric($block['weight'] ?? null) ? (float) $block['weight'] : 1.0;
+                    $dimensionItems[$dimCode][] = ['value' => $coded, 'weight' => $weight];
+                }
+
+                continue;
+            }
+
+            if (in_array($type, ['question_nps', 'question_rating', 'question_slider'], true)) {
+                if (! is_numeric($raw)) {
+                    continue;
+                }
+                $num = (float) $raw;
+                $minVal = is_numeric($block['min'] ?? null)
+                    ? (float) $block['min']
+                    : ($type === 'question_rating' ? 1.0 : 0.0);
+                $maxVal = is_numeric($block['max'] ?? null)
+                    ? (float) $block['max']
+                    : ($type === 'question_nps' ? 10.0 : ($type === 'question_rating' ? 5.0 : 100.0));
+                $coded = $this->applyReverse($num, [$minVal, $maxVal], (bool) ($block['is_reversed'] ?? false));
                 $answersCoded[$varCode] = $this->normalizeNumber($coded);
 
                 $dimCode = is_string($block['dimension_code'] ?? null) && $block['dimension_code'] !== ''

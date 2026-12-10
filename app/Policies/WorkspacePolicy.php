@@ -19,7 +19,7 @@ class WorkspacePolicy
 
     public function create(User $user): bool
     {
-        return true;
+        return $user->canCreateWorkspaces();
     }
 
     public function update(User $user, Workspace $workspace): bool

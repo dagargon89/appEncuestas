@@ -102,4 +102,138 @@ describe('RNF-02: Rendimiento del motor lógico y scoring', () => {
         expect(res.computedScores.DIM_A).toBeGreaterThan(0);
         expect(res.computedScores.DIM_B).toBeGreaterThan(0);
     });
+
+    it('codifica y calcula dimensiones para los nuevos bloques (dropdown, boolean, consent, nps, rating, slider, hidden, callout)', () => {
+        const schema: InstrumentSchema = {
+            schema_version: '1.0',
+            meta: {},
+            dimensions: [{ code: 'CX', name: 'Experiencia', description: '', aggregation: 'sum' }],
+            variables: [],
+            logic: [],
+            blocks: [
+                {
+                    block_id: 'b-callout',
+                    type: 'content_callout',
+                    tone: 'info',
+                    title: 'Aviso',
+                    content: 'Instrucciones',
+                },
+                {
+                    block_id: 'b-consent',
+                    type: 'question_consent',
+                    label: 'Consentimiento',
+                    help_text: '',
+                    required: true,
+                    clear_value_on_hide: true,
+                    variable_code: 'CONSENT',
+                    dimension_code: null,
+                    is_reversed: false,
+                    weight: 1,
+                },
+                {
+                    block_id: 'b-dropdown',
+                    type: 'question_dropdown',
+                    label: 'Área',
+                    help_text: '',
+                    required: false,
+                    clear_value_on_hide: true,
+                    variable_code: 'AREA',
+                    dimension_code: 'CX',
+                    is_reversed: false,
+                    weight: 1,
+                    options: [
+                        { id: 'o1', label: 'A', numeric_value: 2 },
+                        { id: 'o2', label: 'B', numeric_value: 4 },
+                    ],
+                },
+                {
+                    block_id: 'b-bool',
+                    type: 'question_boolean',
+                    label: '¿Volvería?',
+                    help_text: '',
+                    required: false,
+                    clear_value_on_hide: true,
+                    variable_code: 'RECOM',
+                    dimension_code: 'CX',
+                    is_reversed: false,
+                    weight: 1,
+                },
+                {
+                    block_id: 'b-nps',
+                    type: 'question_nps',
+                    label: 'NPS',
+                    help_text: '',
+                    required: false,
+                    clear_value_on_hide: true,
+                    variable_code: 'NPS',
+                    dimension_code: 'CX',
+                    is_reversed: false,
+                    weight: 1,
+                    min: 0,
+                    max: 10,
+                },
+                {
+                    block_id: 'b-rating',
+                    type: 'question_rating',
+                    label: 'Estrellas',
+                    help_text: '',
+                    required: false,
+                    clear_value_on_hide: true,
+                    variable_code: 'STARS',
+                    dimension_code: 'CX',
+                    is_reversed: true,
+                    weight: 1,
+                    min: 1,
+                    max: 5,
+                },
+                {
+                    block_id: 'b-slider',
+                    type: 'question_slider',
+                    label: 'Nivel',
+                    help_text: '',
+                    required: false,
+                    clear_value_on_hide: true,
+                    variable_code: 'SLIDER',
+                    dimension_code: 'CX',
+                    is_reversed: false,
+                    weight: 1,
+                    min: 0,
+                    max: 100,
+                },
+                {
+                    block_id: 'b-hidden',
+                    type: 'hidden_field',
+                    label: 'UTM',
+                    help_text: '',
+                    required: false,
+                    clear_value_on_hide: true,
+                    variable_code: 'UTM_SOURCE',
+                    dimension_code: null,
+                    is_reversed: false,
+                    weight: 1,
+                    url_param: 'utm_source',
+                },
+            ],
+        };
+
+        const res = evaluateInstrument(schema, {
+            CONSENT: true,
+            AREA: 4,
+            RECOM: true,
+            NPS: 9,
+            STARS: 5, // reversed 1..5 => 1
+            SLIDER: 50,
+            UTM_SOURCE: 'scalegrid',
+        });
+
+        expect(res.answersCoded.CONSENT).toBe(1);
+        expect(res.answersCoded.AREA).toBe(4);
+        expect(res.answersCoded.RECOM).toBe(1);
+        expect(res.answersCoded.NPS).toBe(9);
+        expect(res.answersCoded.STARS).toBe(1);
+        expect(res.answersCoded.SLIDER).toBe(50);
+        expect(res.answersCoded.UTM_SOURCE).toBe('scalegrid');
+        // CX = 4 + 1 + 9 + 1 + 50 = 65
+        expect(res.computedScores.CX).toBe(65);
+    });
 });

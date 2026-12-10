@@ -9,15 +9,7 @@ import { TranslationsPanel } from '@/components/editor/inspector/translations-pa
 import { markdownToEditorDoc, schemaToMarkdown } from '@/lib/markdown/schema-markdown';
 import { PageBreakNode, QuestionGroupNode } from '@/components/editor/nodes/container-nodes';
 import { QuestionMatrixNode } from '@/components/editor/nodes/matrix-node';
-import {
-    QuestionFileNode,
-    QuestionLikertNode,
-    QuestionLongTextNode,
-    QuestionMultiChoiceNode,
-    QuestionNumberNode,
-    QuestionShortTextNode,
-    QuestionSingleChoiceNode,
-} from '@/components/editor/nodes/question-nodes';
+import { ALL_QUESTION_NODES } from '@/components/editor/nodes/question-nodes';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,6 +51,8 @@ function flattenBlockOptions(blocks: SchemaBlock[]): { block_id: string; label: 
             out.push(...flattenBlockOptions(block.children));
         } else if (block.type === 'content_markdown') {
             out.push({ block_id: block.block_id, label: `[Texto] ${block.content.slice(0, 32)}` });
+        } else if (block.type === 'content_callout') {
+            out.push({ block_id: block.block_id, label: `[Aviso] ${block.title}` });
         } else if (block.type === 'page_break') {
             continue;
         } else {
@@ -70,7 +64,7 @@ function flattenBlockOptions(blocks: SchemaBlock[]): { block_id: string; label: 
 
 export default function InstrumentBuilder({ workspace, instrument }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Workspaces', href: '/workspaces' },
+        { title: 'Espacios de trabajo', href: '/workspaces' },
         { title: workspace.name, href: `/workspaces/${workspace.id}` },
         { title: instrument.title, href: `/instruments/${instrument.id}` },
         { title: 'Constructor', href: `/instruments/${instrument.id}/builder` },
@@ -93,6 +87,7 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
     const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
     const [inspectorOpen, setInspectorOpen] = useState(true);
     const [activeTab, setActiveTab] = useState<'block' | 'dimensions' | 'logic' | 'theme' | 'i18n'>('block');
+    const [insertCategory, setInsertCategory] = useState<'basic' | 'scales' | 'advanced' | 'structure'>('basic');
     const [viewMode, setViewMode] = useState<'visual' | 'markdown' | 'graph'>('visual');
     const [markdownSource, setMarkdownSource] = useState('');
     const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -166,14 +161,8 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
                 placeholder: 'Escribe texto Markdown o presiona "/" para insertar preguntas, matrices o grupos...',
             }),
             UniqueBlockId,
-            QuestionShortTextNode,
-            QuestionLongTextNode,
-            QuestionNumberNode,
-            QuestionSingleChoiceNode,
-            QuestionMultiChoiceNode,
-            QuestionLikertNode,
+            ...ALL_QUESTION_NODES,
             QuestionMatrixNode,
-            QuestionFileNode,
             PageBreakNode,
             QuestionGroupNode,
             SlashCommand,
@@ -351,21 +340,63 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
                         </div>
                     </div>
 
-                    <div className="bg-muted/30 flex flex-wrap items-center gap-1.5 border-b px-4 py-1.5">
-                        <span className="text-muted-foreground mr-1 text-xs">Insertar (o escribe /):</span>
-                        {SLASH_COMMANDS.filter((c) => c.id !== 'heading').map((cmd) => (
-                            <Button
-                                key={cmd.id}
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-7 px-2 text-xs"
-                                onClick={() => insertQuickBlock(cmd.id)}
-                            >
-                                <Plus className="mr-1 h-3 w-3" />
-                                {cmd.title}
-                            </Button>
-                        ))}
+                    <div className="bg-muted/30 space-y-1.5 border-b px-4 py-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-muted-foreground mr-1 text-xs">Insertar (o escribe /):</span>
+                            {(
+                                [
+                                    { id: 'basic', label: 'Básicos' },
+                                    { id: 'scales', label: 'Escalas y Psicometría' },
+                                    { id: 'advanced', label: 'Avanzados' },
+                                    { id: 'structure', label: 'Estructura' },
+                                ] as const
+                            ).map((cat) => (
+                                <Button
+                                    key={cat.id}
+                                    type="button"
+                                    size="sm"
+                                    variant={insertCategory === cat.id ? 'default' : 'ghost'}
+                                    className="h-6 px-2 text-xs"
+                                    onClick={() => setInsertCategory(cat.id)}
+                                >
+                                    {cat.label}
+                                </Button>
+                            ))}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {SLASH_COMMANDS.filter((c) => {
+                                const groups: Record<'basic' | 'scales' | 'advanced' | 'structure', string[]> = {
+                                    basic: [
+                                        'questionShortText',
+                                        'questionLongText',
+                                        'questionNumber',
+                                        'questionSingleChoice',
+                                        'questionMultiChoice',
+                                        'questionDropdown',
+                                        'questionBoolean',
+                                        'questionDate',
+                                        'questionEmail',
+                                        'questionPhone',
+                                    ],
+                                    scales: ['questionLikert', 'questionMatrix', 'questionNps', 'questionRating', 'questionSlider', 'questionRanking'],
+                                    advanced: ['questionConsent', 'questionFile', 'questionUrl', 'questionSignature', 'hiddenField'],
+                                    structure: ['contentCallout', 'questionGroup', 'pageBreak'],
+                                };
+                                return groups[insertCategory].includes(c.id);
+                            }).map((cmd) => (
+                                <Button
+                                    key={cmd.id}
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-7 px-2 text-xs"
+                                    onClick={() => insertQuickBlock(cmd.id)}
+                                >
+                                    <Plus className="mr-1 h-3 w-3" />
+                                    {cmd.title}
+                                </Button>
+                            ))}
+                        </div>
                     </div>
 
                     <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -406,7 +437,7 @@ export default function InstrumentBuilder({ workspace, instrument }: Props) {
                                     </div>
                                 )}
                                 {viewMode === 'graph' && (
-                                    <div className="h-[68vh] w-full overflow-hidden rounded-xl border bg-neutral-50">
+                                    <div className="bg-background border-border h-[68vh] w-full overflow-hidden rounded-xl border">
                                         <Suspense fallback={<div className="text-muted-foreground p-6 text-xs">Cargando grafo lógico...</div>}>
                                             <LogicFlowView blocks={canonicalSchema.blocks ?? []} logic={logic} />
                                         </Suspense>

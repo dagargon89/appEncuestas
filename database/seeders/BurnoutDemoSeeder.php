@@ -2,8 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AccountStatus;
 use App\Enums\InstrumentEventType;
 use App\Enums\SubmissionStatus;
+use App\Enums\SystemRole;
 use App\Enums\WorkspaceRole;
 use App\Jobs\ProcessSubmissionJob;
 use App\Models\Instrument;
@@ -25,19 +27,51 @@ class BurnoutDemoSeeder extends Seeder
     {
         $owner = User::firstOrCreate(
             ['email' => 'owner@appencuestas.test'],
-            ['name' => 'David Owner', 'password' => Hash::make('password'), 'email_verified_at' => now()],
+            [
+                'name' => 'David Owner',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+                'system_role' => SystemRole::Admin,
+                'account_status' => AccountStatus::Approved,
+                'can_create_workspaces' => true,
+                'approved_at' => now(),
+            ],
         );
         $editor = User::firstOrCreate(
             ['email' => 'editor@appencuestas.test'],
-            ['name' => 'Elena Editor', 'password' => Hash::make('password'), 'email_verified_at' => now()],
+            [
+                'name' => 'Elena Editor',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+                'system_role' => SystemRole::User,
+                'account_status' => AccountStatus::Approved,
+                'can_create_workspaces' => true,
+                'approved_at' => now(),
+            ],
         );
         $analyst = User::firstOrCreate(
             ['email' => 'analyst@appencuestas.test'],
-            ['name' => 'Andrés Analista', 'password' => Hash::make('password'), 'email_verified_at' => now()],
+            [
+                'name' => 'Andrés Analista',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+                'system_role' => SystemRole::User,
+                'account_status' => AccountStatus::Approved,
+                'can_create_workspaces' => false,
+                'approved_at' => now(),
+            ],
         );
         $auditor = User::firstOrCreate(
             ['email' => 'auditor@appencuestas.test'],
-            ['name' => 'Aura Auditora', 'password' => Hash::make('password'), 'email_verified_at' => now()],
+            [
+                'name' => 'Aura Auditora',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+                'system_role' => SystemRole::User,
+                'account_status' => AccountStatus::Approved,
+                'can_create_workspaces' => false,
+                'approved_at' => now(),
+            ],
         );
 
         $workspace = Workspace::firstOrCreate(

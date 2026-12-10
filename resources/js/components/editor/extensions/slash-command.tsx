@@ -153,6 +153,202 @@ export const SLASH_COMMANDS: SlashCommandItem[] = [
         },
     },
     {
+        id: 'questionConsent',
+        title: 'Consentimiento / Legal',
+        description: 'Casilla de aceptación obligatoria para privacidad o consentimiento informado',
+        keywords: ['consentimiento', 'legal', 'privacidad', 'terminos', 'consent'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'questionConsent', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'questionDropdown',
+        title: 'Lista desplegable',
+        description: 'Selector compacto para listas largas de opciones',
+        keywords: ['dropdown', 'select', 'lista', 'desplegable'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'questionDropdown', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'questionDate',
+        title: 'Fecha / Hora',
+        description: 'Selector de fecha con rango mínimo/máximo y hora opcional',
+        keywords: ['fecha', 'date', 'hora', 'calendario'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'questionDate', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'questionEmail',
+        title: 'Correo electrónico',
+        description: 'Campo de correo con validación de formato',
+        keywords: ['correo', 'email', 'mail'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'questionEmail', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'questionPhone',
+        title: 'Teléfono',
+        description: 'Entrada telefónica optimizada para móvil',
+        keywords: ['telefono', 'phone', 'celular', 'whatsapp'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'questionPhone', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'questionBoolean',
+        title: 'Sí / No',
+        description: 'Respuesta binaria rápida codificada como 1 / 0',
+        keywords: ['si', 'no', 'boolean', 'binaria'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'questionBoolean', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'questionNps',
+        title: 'NPS (0–10)',
+        description: 'Escala Net Promoter Score del 0 al 10 con extremos etiquetados',
+        keywords: ['nps', 'recomendacion', 'promotor', 'escala'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'questionNps', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'questionRating',
+        title: 'Calificación (Estrellas)',
+        description: 'Puntuación visual con estrellas (1 a 5 o hasta 10)',
+        keywords: ['estrellas', 'rating', 'calificacion', 'star'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'questionRating', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'questionSlider',
+        title: 'Deslizador / Slider',
+        description: 'Escala continua deslizable con mínimo, máximo y paso',
+        keywords: ['slider', 'deslizador', 'rango', 'vas'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'questionSlider', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'questionRanking',
+        title: 'Ordenamiento / Ranking',
+        description: 'Permite al encuestado ordenar opciones por prioridad',
+        keywords: ['ranking', 'ordenar', 'prioridad', 'orden'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'questionRanking', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'questionUrl',
+        title: 'URL / Sitio web',
+        description: 'Campo para enlaces con validación http(s)',
+        keywords: ['url', 'link', 'enlace', 'web'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'questionUrl', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'questionSignature',
+        title: 'Firma digital',
+        description: 'Recuadro táctil o con mouse para capturar firma',
+        keywords: ['firma', 'signature', 'rubrica'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'questionSignature', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'hiddenField',
+        title: 'Campo oculto',
+        description: 'Captura parámetros de la URL (UTM, IDs) sin mostrarse al encuestado',
+        keywords: ['oculto', 'hidden', 'utm', 'parametro'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'hiddenField', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
+        id: 'contentCallout',
+        title: 'Aviso / Instrucción',
+        description: 'Bloque destacado para indicaciones o notas importantes',
+        keywords: ['aviso', 'callout', 'nota', 'instruccion', 'alerta'],
+        command: ({ editor, range }) => {
+            editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .insertContent({ type: 'contentCallout', attrs: { block_id: generateUuid() } })
+                .run();
+        },
+    },
+    {
         id: 'pageBreak',
         title: 'Salto de página',
         description: 'Divide el instrumento en páginas independientes',

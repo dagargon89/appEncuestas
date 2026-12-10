@@ -101,7 +101,12 @@ function collectBlocksWithVariables(
             continue;
         }
 
-        if (!isVisible && block.type !== 'content_markdown' && block.type !== 'page_break') {
+        if (
+            !isVisible &&
+            block.type !== 'content_markdown' &&
+            block.type !== 'content_callout' &&
+            block.type !== 'page_break'
+        ) {
             const shouldClear = block.clear_value_on_hide ?? defaultClearOnHide;
             if (shouldClear) {
                 if (block.type === 'question_matrix') {

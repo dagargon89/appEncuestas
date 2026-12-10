@@ -36,7 +36,7 @@ interface Props {
 
 export default function InstrumentWebhooks({ workspace, instrument, endpoints, new_secret }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Workspaces', href: '/workspaces' },
+        { title: 'Espacios de trabajo', href: '/workspaces' },
         { title: workspace.name, href: `/workspaces/${workspace.id}` },
         { title: instrument.title, href: `/instruments/${instrument.id}` },
         { title: 'Webhooks', href: `/instruments/${instrument.id}/webhooks` },

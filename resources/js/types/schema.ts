@@ -72,7 +72,20 @@ export interface BaseQuestionBlock {
         | 'question_single_choice'
         | 'question_multi_choice'
         | 'question_likert'
-        | 'question_file';
+        | 'question_file'
+        | 'question_consent'
+        | 'question_dropdown'
+        | 'question_date'
+        | 'question_email'
+        | 'question_phone'
+        | 'question_boolean'
+        | 'question_nps'
+        | 'question_rating'
+        | 'question_slider'
+        | 'question_ranking'
+        | 'question_url'
+        | 'question_signature'
+        | 'hidden_field';
     label: string;
     help_text: string;
     required: boolean;
@@ -87,6 +100,24 @@ export interface BaseQuestionBlock {
     step?: number;
     allowed_mimes?: string[];
     max_size_kb?: number;
+    consent_text?: string;
+    min_date?: string | null;
+    max_date?: string | null;
+    include_time?: boolean;
+    yes_label?: string;
+    no_label?: string;
+    min_label?: string;
+    max_label?: string;
+    url_param?: string;
+    default_value?: string;
+}
+
+export interface ContentCalloutBlock {
+    block_id: string;
+    type: 'content_callout';
+    tone: 'info' | 'warning' | 'success';
+    title: string;
+    content: string;
 }
 
 export interface MatrixQuestionBlock {
@@ -124,6 +155,7 @@ export type SchemaBlock =
     | BaseQuestionBlock
     | MatrixQuestionBlock
     | ContentMarkdownBlock
+    | ContentCalloutBlock
     | PageBreakBlock
     | GroupBlock;
 

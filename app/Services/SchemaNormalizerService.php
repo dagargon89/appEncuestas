@@ -18,6 +18,20 @@ class SchemaNormalizerService
         'questionLikert' => 'question_likert',
         'questionMatrix' => 'question_matrix',
         'questionFile' => 'question_file',
+        'questionConsent' => 'question_consent',
+        'questionDropdown' => 'question_dropdown',
+        'questionDate' => 'question_date',
+        'questionEmail' => 'question_email',
+        'questionPhone' => 'question_phone',
+        'questionBoolean' => 'question_boolean',
+        'questionNps' => 'question_nps',
+        'questionRating' => 'question_rating',
+        'questionSlider' => 'question_slider',
+        'questionRanking' => 'question_ranking',
+        'questionUrl' => 'question_url',
+        'questionSignature' => 'question_signature',
+        'hiddenField' => 'hidden_field',
+        'contentCallout' => 'content_callout',
         'pageBreak' => 'page_break',
         'questionGroup' => 'group',
     ];
@@ -164,6 +178,29 @@ class SchemaNormalizerService
                     continue;
                 }
 
+                if ($canonicalType === 'content_callout') {
+                    $tone = in_array($attrs['tone'] ?? null, ['info', 'warning', 'success'], true)
+                        ? (string) $attrs['tone']
+                        : 'info';
+                    $block = [
+                        'block_id' => $blockId,
+                        'type' => 'content_callout',
+                        'tone' => $tone,
+                        'title' => (string) ($attrs['title'] ?? 'Instrucción importante'),
+                        'content' => (string) ($attrs['content'] ?? ''),
+                    ];
+                    $node['attrs'] = [
+                        'block_id' => $blockId,
+                        'tone' => $block['tone'],
+                        'title' => $block['title'],
+                        'content' => $block['content'],
+                    ];
+                    $normalizedNodes[] = $node;
+                    $blocks[] = $block;
+
+                    continue;
+                }
+
                 $block = $this->normalizeQuestionBlock(
                     $canonicalType,
                     $blockId,
@@ -234,6 +271,21 @@ class SchemaNormalizerService
                     'block_id' => $blockId,
                     'type' => 'page_break',
                     'label' => (string) ($raw['label'] ?? 'Nueva página'),
+                ];
+
+                continue;
+            }
+
+            if ($type === 'content_callout') {
+                $tone = in_array($raw['tone'] ?? null, ['info', 'warning', 'success'], true)
+                    ? (string) $raw['tone']
+                    : 'info';
+                $blocks[] = [
+                    'block_id' => $blockId,
+                    'type' => 'content_callout',
+                    'tone' => $tone,
+                    'title' => (string) ($raw['title'] ?? 'Instrucción importante'),
+                    'content' => (string) ($raw['content'] ?? ''),
                 ];
 
                 continue;
@@ -340,7 +392,7 @@ class SchemaNormalizerService
             'weight' => $weight,
         ];
 
-        if (in_array($type, ['question_single_choice', 'question_multi_choice', 'question_likert'], true)) {
+        if (in_array($type, ['question_single_choice', 'question_multi_choice', 'question_likert', 'question_dropdown', 'question_ranking'], true)) {
             $question['options'] = $this->normalizeOptions($attrs['options'] ?? [], $type === 'question_likert');
         }
 
@@ -348,6 +400,53 @@ class SchemaNormalizerService
             $question['min'] = is_numeric($attrs['min'] ?? null) ? (float) $attrs['min'] : null;
             $question['max'] = is_numeric($attrs['max'] ?? null) ? (float) $attrs['max'] : null;
             $question['step'] = is_numeric($attrs['step'] ?? null) ? (float) $attrs['step'] : 1;
+        }
+
+        if ($type === 'question_consent') {
+            $question['consent_text'] = (string) ($attrs['consent_text'] ?? 'He leído y acepto los términos y el aviso de privacidad.');
+        }
+
+        if ($type === 'question_date') {
+            $question['min_date'] = is_string($attrs['min_date'] ?? null) && trim($attrs['min_date']) !== '' ? trim($attrs['min_date']) : null;
+            $question['max_date'] = is_string($attrs['max_date'] ?? null) && trim($attrs['max_date']) !== '' ? trim($attrs['max_date']) : null;
+            $question['include_time'] = (bool) ($attrs['include_time'] ?? false);
+        }
+
+        if ($type === 'question_boolean') {
+            $question['yes_label'] = is_string($attrs['yes_label'] ?? null) && trim($attrs['yes_label']) !== '' ? trim($attrs['yes_label']) : 'Sí';
+            $question['no_label'] = is_string($attrs['no_label'] ?? null) && trim($attrs['no_label']) !== '' ? trim($attrs['no_label']) : 'No';
+        }
+
+        if ($type === 'question_nps') {
+            $question['min'] = 0.0;
+            $question['max'] = 10.0;
+            $question['min_label'] = (string) ($attrs['min_label'] ?? 'Nada probable');
+            $question['max_label'] = (string) ($attrs['max_label'] ?? 'Muy probable');
+        }
+
+        if ($type === 'question_rating') {
+            $maxStars = is_numeric($attrs['max'] ?? null) ? (int) $attrs['max'] : 5;
+            $question['min'] = 1.0;
+            $question['max'] = (float) max(3, min(10, $maxStars));
+        }
+
+        if ($type === 'question_slider') {
+            $minVal = is_numeric($attrs['min'] ?? null) ? (float) $attrs['min'] : 0.0;
+            $maxVal = is_numeric($attrs['max'] ?? null) ? (float) $attrs['max'] : 100.0;
+            $question['min'] = $minVal;
+            $question['max'] = $maxVal > $minVal ? $maxVal : $minVal + 10.0;
+            $question['step'] = is_numeric($attrs['step'] ?? null) && (float) $attrs['step'] > 0 ? (float) $attrs['step'] : 1.0;
+            $question['min_label'] = (string) ($attrs['min_label'] ?? '');
+            $question['max_label'] = (string) ($attrs['max_label'] ?? '');
+        }
+
+        if ($type === 'hidden_field') {
+            $urlParam = is_string($attrs['url_param'] ?? null) && trim($attrs['url_param']) !== ''
+                ? trim($attrs['url_param'])
+                : $variableCode;
+            $question['url_param'] = $urlParam;
+            $question['default_value'] = (string) ($attrs['default_value'] ?? '');
+            $question['required'] = false;
         }
 
         if ($type === 'question_file') {
