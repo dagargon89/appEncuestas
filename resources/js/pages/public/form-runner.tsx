@@ -250,7 +250,7 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
 
     if (error || sessionError || !instrument) {
         return (
-            <div className="bg-muted/30 flex min-h-screen items-center justify-center p-4">
+            <div className="survey-light bg-muted/30 flex min-h-screen items-center justify-center p-4">
                 <Head title="Encuesta no disponible" />
                 <Card className="w-full max-w-md">
                     <CardHeader>
@@ -623,7 +623,7 @@ export default function FormRunner({ error, instrument, prefill }: Props) {
     };
 
     return (
-        <div className="min-h-screen px-4 py-10" style={{ ...themeStyle, backgroundColor: 'var(--survey-bg)' }}>
+        <div className="survey-light min-h-screen px-4 py-10" style={{ ...themeStyle, backgroundColor: 'var(--survey-bg)' }}>
             <Head title={instrument.title} />
             <div className="mx-auto max-w-2xl space-y-6">
                 <div className="space-y-2">
